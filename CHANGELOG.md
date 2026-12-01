@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (proposed 0.17.0)
+## 0.17.0 — 2026-12-01
 
 ### Added
 
