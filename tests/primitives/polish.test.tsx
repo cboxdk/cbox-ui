@@ -2,7 +2,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Activity } from 'lucide-react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Sheet } from '../../src/primitives/sheet';
+import { TagInput, type TagInputProps } from '../../src/primitives/tag-input';
 import { Combobox } from '../../src/primitives/combobox';
 import { Field } from '../../src/primitives/field';
 import { SectionHeader } from '../../src/primitives/data-panel';
@@ -51,9 +56,10 @@ describe('Combobox on a phone', () => {
     it('renders its search field at 16px below 768px, so iOS does not zoom into it', () => {
         render(<Combobox items={[{ value: 'a', label: 'Alpha' }]} value={null} onChange={() => undefined} ariaLabel="Customer" />);
         fireEvent.click(screen.getByRole('combobox', { name: 'Customer' }));
-        const field = document.querySelector('input')!;
-        expect(field.className.split(' ')).toEqual(expect.arrayContaining(['text-base', 'md:text-[13px]']));
-        expect(field.className).not.toMatch(/(^|\s)text-\[13px\]/);
+        const field = screen.getByRole('textbox');
+        expect(field.className).toBe('cbx-ui-combo-search');
+        const css = readFileSync(join(process.cwd(), 'tokens/controls.css'), 'utf8');
+        expect(css).toMatch(/@media \(max-width: 767px\) \{[^}]*\.cbx-ui-combo-search[^}]*font-size: 16px/);
     });
 });
 
@@ -82,15 +88,133 @@ describe('Combobox field and focus', () => {
         expect(screen.queryByRole('listbox')).toBeNull();
         expect(document.activeElement).toBe(trigger);
         await user.click(trigger);
-        await user.click(screen.getByRole('button', { name: 'Alpha' }));
+        await user.click(screen.getByRole('option', { name: 'Alpha' }));
         expect(document.activeElement).toBe(trigger);
         await user.click(trigger);
-        screen.getByRole('button', { name: 'Alpha' }).focus();
+        screen.getByRole('option', { name: 'Alpha' }).focus();
         await user.keyboard('{Escape}');
         expect(screen.queryByRole('listbox')).toBeNull();
         expect(document.activeElement).toBe(trigger);
         await user.click(trigger);
         await user.click(screen.getByRole('button', { name: 'Next' }));
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next' }));
+    });
+});
+
+describe('Combobox panel and create', () => {
+    const items = [{ value: 'assistant', label: 'Assistant' }, { value: 'billing', label: 'Billing' }];
+
+    it('portals the panel out of a clipping parent, into the sheet it sits in', async () => {
+        const user = userEvent.setup();
+        render(
+            <Sheet open onOpenChange={() => undefined} title="Edit">
+                <div style={{ overflow: 'hidden' }} data-testid="clip">
+                    <Combobox items={items} value={null} onChange={() => undefined} ariaLabel="Project" />
+                </div>
+            </Sheet>,
+        );
+        await user.click(screen.getByRole('combobox', { name: 'Project' }));
+        const list = screen.getByRole('listbox');
+        expect(screen.getByTestId('clip').contains(list)).toBe(false);
+        expect(list.closest('[data-cbx-dialog-layer]')).not.toBeNull();
+        // Escape closes the panel only; the sheet stays.
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('listbox')).toBeNull();
+        expect(screen.getByRole('dialog', { name: 'Edit' })).toBeTruthy();
+    });
+
+    it('offers to create what was typed when nothing matches it exactly, by keyboard', async () => {
+        const user = userEvent.setup();
+        const onCreate = vi.fn();
+        render(<Combobox items={items} value={null} onChange={() => undefined} onCreate={onCreate} ariaLabel="Project" />);
+        await user.click(screen.getByRole('combobox', { name: 'Project' }));
+        await user.keyboard('billing');
+        expect(screen.queryByRole('option', { name: /Create/ })).toBeNull();
+        await user.clear(screen.getByRole('textbox'));
+        await user.keyboard('Assist');
+        // A partial match is listed first; the create row comes after it.
+        expect(screen.getByRole('option', { name: 'Create “Assist”' })).toBeTruthy();
+        await user.keyboard('{ArrowDown}{Enter}');
+        expect(onCreate).toHaveBeenCalledWith('Assist');
+        expect(screen.queryByRole('listbox')).toBeNull();
+    });
+});
+
+function Tags(props: Partial<TagInputProps>) {
+    const [value, setValue] = useState<string[]>(props.value ?? []);
+    return (
+        <Field label="Tags" hint="Lower case">
+            <TagInput {...props} value={value} onChange={setValue} />
+        </Field>
+    );
+}
+
+describe('TagInput', () => {
+    const chips = () => Array.from(document.querySelectorAll('.cbx-ui-tag-label')).map(el => el.textContent);
+
+    it('adds a tag on Enter and on a comma, removes the last on Backspace and by its ×', async () => {
+        const user = userEvent.setup();
+        render(<Tags />);
+        const input = screen.getByRole('combobox', { name: 'Tags' });
+        await user.type(input, 'deploy{Enter}infra,release,');
+        expect(chips()).toEqual(['deploy', 'infra', 'release']);
+        expect((input as HTMLInputElement).value).toBe('');
+        await user.keyboard('{Backspace}');
+        expect(chips()).toEqual(['deploy', 'infra']);
+        await user.click(screen.getByRole('button', { name: 'Remove deploy' }));
+        expect(chips()).toEqual(['infra']);
+    });
+
+    it('pasting a list adds each part', async () => {
+        const user = userEvent.setup();
+        render(<Tags />);
+        await user.click(screen.getByRole('combobox', { name: 'Tags' }));
+        await user.paste('a, b, c');
+        expect(chips()).toEqual(['a', 'b']);
+        expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('c');
+    });
+
+    it('normalizes, refuses a duplicate or a too long tag with a visible message, and keeps the text', async () => {
+        const user = userEvent.setup();
+        render(<Tags value={['infra']} normalize={tag => tag.trim().toLowerCase()} maxLength={5} />);
+        const input = screen.getByRole('combobox', { name: 'Tags' });
+        await user.type(input, 'INFRA');
+        expect(screen.getAllByText('“infra” is already added.').length).toBeGreaterThan(0);
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        await user.keyboard('{Enter}');
+        expect(chips()).toEqual(['infra']);
+        await user.clear(input);
+        await user.type(input, 'toolong{Enter}');
+        expect(chips()).toEqual(['infra']);
+        expect(screen.getAllByText('Keep it to 5 characters.').length).toBeGreaterThan(0);
+        await user.clear(input);
+        await user.type(input, 'Ops{Enter}');
+        expect(chips()).toEqual(['infra', 'ops']);
+    });
+
+    it('filters suggestions as it types and picks one with the arrows', async () => {
+        const user = userEvent.setup();
+        render(<Tags suggestions={[{ value: 'billing', label: 'Billing' }, { value: 'brain', label: 'Brain' }, { value: 'id', label: 'ID' }]} creatable={false} />);
+        await user.type(screen.getByRole('combobox', { name: 'Tags' }), 'b');
+        expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['Billing', 'Brain']);
+        await user.keyboard('{ArrowDown}{Enter}');
+        expect(chips()).toEqual(['Brain']);
+        await user.type(screen.getByRole('combobox'), 'zz{Enter}');
+        expect(chips()).toEqual(['Brain']);
+        expect(screen.getByText('Nothing matches.')).toBeTruthy();
+    });
+
+    it('Escape in a sheet closes the suggestions only', async () => {
+        const user = userEvent.setup();
+        render(
+            <Sheet open onOpenChange={() => undefined} title="Edit">
+                <TagInput value={[]} onChange={() => undefined} suggestions={[{ value: 'a', label: 'Alpha' }]} ariaLabel="Tags" />
+            </Sheet>,
+        );
+        await user.type(screen.getByRole('combobox', { name: 'Tags' }), 'al');
+        expect(screen.getByRole('listbox')).toBeTruthy();
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('listbox')).toBeNull();
+        expect(screen.getByRole('dialog', { name: 'Edit' })).toBeTruthy();
     });
 });

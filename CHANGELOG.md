@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased (proposed 0.17.0)
+
+### Added
+
+- **`TagInput`**: tags as chips in one field. Enter adds the highlighted suggestion or what was typed; a comma or a pasted list adds the text as typed; Backspace in the empty input removes the last chip; × removes one. Optional `suggestions` filter as the person types, `creatable={false}` allows suggestions only, and `normalize`, `validate`, `maxLength` and `maxTags` refuse a tag with a message shown in the list's place (and announced) while the field stays where it is. It takes its label, hint and error from a `Field`.
+- **`Combobox` `onCreate(query)`** and **`createLabel(query)`**: a "Create “…”" row, reached with the arrow keys, when what was typed matches no option's label, so a person creates a space or a source without leaving the form. A returned promise shows a spinner on the row until it settles.
+
+### Fixed
+
+- **`Combobox`'s panel is no longer as narrow as its trigger, clipped by its parent or cut off at the bottom of the screen.** It is portalled (into the Sheet it sits in, else `<body>`), placed `fixed` against the trigger, flips above it when there is no room below, stays inside the viewport, and is at least 16rem wide (up to 22rem for long labels), so labels and the search field are not truncated. Its width is held while the list filters.
+- The trigger keeps its exact size and place while open: the open ring is a box-shadow, not a border change. Styles moved from Tailwind utilities to `cbx-ui-combo-*` in `tokens/controls.css`, so the Combobox no longer depends on the app's Tailwind scan.
+- The search field takes focus before paint, so keys typed right after opening are not lost.
+- Options are `role="option"` on the button itself (the list item is presentation) and group headings label a `role="group"`.
+
 ## 0.16.1 — 2026-11-27
 
 ### Fixed

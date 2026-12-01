@@ -3,6 +3,7 @@ import {
     useCallback,
     useEffect,
     useId,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -11,8 +12,11 @@ import {
     type KeyboardEvent,
     type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { revealInList } from '../shell/popover';
 import { cn } from '../utils/cn';
 import { useFieldControl } from './field';
+import { panelContainer, useAnchoredPanel } from './floating';
 
 /**
  * Combobox — the canonical select replacement for the Cbox suite.
@@ -29,7 +33,15 @@ import { useFieldControl } from './field';
  *   - Optional avatar per option, optional secondary line.
  *   - Optional grouped sections with mono-tracked headers.
  *   - Optional footer link (eg "+ New environment").
+ *   - Optional `onCreate`: a "Create “…”" row when what was typed matches
+ *     no option, so a person makes the missing thing without leaving the form.
  *   - Empty-state copy when the filter excludes everything.
+ *
+ * The panel is portalled (into the Sheet it sits in, else `<body>`) and
+ * placed against the trigger: never clipped by an `overflow: hidden`
+ * parent, flipped above the trigger near the bottom of the screen, at
+ * least 16rem wide so labels and the search field are not cut off.
+ * Styled by `tokens/controls.css` (`cbx-ui-combo-*`), no Tailwind scan.
  *
  * Two modes:
  *   - Value mode (default): `value` + `onChange` — Combobox manages
@@ -106,6 +118,16 @@ type CommonProps = Pick<AriaAttributes, 'aria-describedby' | 'aria-invalid'> & {
         label: string;
         href: string;
     };
+    /**
+     * Offer to create what was typed when it matches no option's label
+     * (case-insensitive). Called with the trimmed text; the panel closes
+     * when it returns. Return a promise to keep the panel open with a
+     * spinner until it settles (it stays open when it rejects). The host
+     * selects the new item itself (`onChange` / its own state).
+     */
+    onCreate?: (query: string) => void | Promise<unknown>;
+    /** The create row's text. Default "Create “{query}”", through the host's translator. */
+    createLabel?: (query: string) => string;
     /** Disable the entire combobox (greyed-out trigger). */
     disabled?: boolean;
     /** Required-field marker on the trigger. */
@@ -148,6 +170,11 @@ type NavModeProps = CommonProps & {
 
 export type ComboboxProps = ValueModeProps | NavModeProps;
 
+/** The create row's place in the keyboard list. Never a real option's value. */
+const CREATE = '\u0000create';
+
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 export function Combobox(props: ComboboxProps) {
     const { t } = useCboxLocalization();
     const field = useFieldControl();
@@ -157,6 +184,8 @@ export function Combobox(props: ComboboxProps) {
         searchPlaceholder = t('Search…'),
         emptyText = t('Nothing matches.'),
         footerLink,
+        onCreate,
+        createLabel,
         disabled = false,
         required = field.required ?? false,
         ariaLabel,
@@ -184,14 +213,17 @@ export function Combobox(props: ComboboxProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [highlightIndex, setHighlightIndex] = useState(-1);
+    const [creating, setCreating] = useState(false);
 
     const containerRef = useRef<HTMLDivElement | null>(null);
     const triggerRef = useRef<HTMLButtonElement | null>(null);
+    const panelRef = useRef<HTMLDivElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
-    const listRef = useRef<HTMLUListElement | null>(null);
     const reactId = useId();
     const id = idProp ?? field.id ?? reactId;
     const listId = `${id}-listbox`;
+
+    useAnchoredPanel(open, triggerRef, panelRef);
 
     // Filtered groups (preserves group structure for headings).
     const filteredGroups = useMemo(
@@ -203,47 +235,73 @@ export function Combobox(props: ComboboxProps) {
         [filteredGroups],
     );
 
-    // Reset highlight when filter changes — first non-disabled option.
+    const typed = query.trim();
+    const createOption = useMemo<ComboboxOption | null>(() => {
+        if (onCreate === undefined || typed === '') return null;
+        const lower = typed.toLowerCase();
+        if (flatOptions.some((opt) => opt.label.toLowerCase() === lower)) return null;
+        return { value: CREATE, label: createLabel?.(typed) ?? t('Create “{query}”', { query: typed }) };
+    }, [onCreate, typed, flatOptions, createLabel, t]);
+
+    // What the arrow keys walk: the matching options, then the create row.
+    const navList = useMemo(
+        () => (createOption !== null ? [...filteredFlat, createOption] : filteredFlat),
+        [filteredFlat, createOption],
+    );
+
+    // Reset highlight when filter changes — first non-disabled row.
     useEffect(() => {
         if (! open) return;
-        const firstEnabled = filteredFlat.findIndex(
-            (opt) => opt.disabled !== true,
-        );
-        setHighlightIndex(firstEnabled);
-    }, [filteredFlat, open]);
+        setHighlightIndex(navList.findIndex((opt) => opt.disabled !== true));
+    }, [navList, open]);
 
-    // Auto-focus the search input when the menu opens.
-    useEffect(() => {
+    // Focus the search input as the panel mounts, before paint, so no typed key is lost.
+    useIsoLayoutEffect(() => {
         if (open) {
-            // Run on the next tick so the input is mounted.
-            const id = window.setTimeout(() => inputRef.current?.focus(), 0);
-            return () => window.clearTimeout(id);
+            inputRef.current?.focus({ preventScroll: true });
+            return;
         }
         setQuery('');
-
-        return undefined;
+        setCreating(false);
     }, [open]);
 
-    // Click-outside close.
+    // Click-outside close. The panel is portalled, so it is checked on its own.
     useEffect(() => {
         if (! open) return;
 
         function onPointerDown(event: PointerEvent): void {
-            if (
-                containerRef.current !== null &&
-                ! containerRef.current.contains(event.target as Node)
-            ) {
-                setOpen(false);
-            }
+            const target = event.target as Node;
+            if (containerRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+            setOpen(false);
         }
 
-        window.addEventListener('pointerdown', onPointerDown);
-        return () => window.removeEventListener('pointerdown', onPointerDown);
+        document.addEventListener('pointerdown', onPointerDown, true);
+        return () => document.removeEventListener('pointerdown', onPointerDown, true);
     }, [open]);
+
+    const runCreate = useCallback(async () => {
+        if (onCreate === undefined || creating || typed === '') return;
+        const result = onCreate(typed);
+        if (result !== undefined && typeof (result as Promise<unknown>).then === 'function') {
+            setCreating(true);
+            try {
+                await result;
+            } catch {
+                setCreating(false);
+                return;
+            }
+        }
+        triggerRef.current?.focus();
+        setOpen(false);
+    }, [onCreate, creating, typed]);
 
     const onSelectOption = useCallback(
         (opt: ComboboxOption) => {
             if (opt.disabled === true) return;
+            if (opt.value === CREATE) {
+                void runCreate();
+                return;
+            }
 
             if (
                 opt.href !== undefined &&
@@ -261,48 +319,42 @@ export function Combobox(props: ComboboxProps) {
             }
             setOpen(false);
         },
-        [LinkComponent, props],
+        [LinkComponent, props, runCreate],
+    );
+
+    const moveTo = useCallback(
+        (index: number) => {
+            setHighlightIndex(index);
+            if (index >= 0) revealInList(`${listId}-${index}`);
+        },
+        [listId],
     );
 
     const onKeyDown = useCallback(
         (event: KeyboardEvent<HTMLInputElement>) => {
-            if (event.key === 'ArrowDown') {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
-                setHighlightIndex((current) =>
-                    nextEnabledIndex(filteredFlat, current, 1),
-                );
-                return;
-            }
-            if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                setHighlightIndex((current) =>
-                    nextEnabledIndex(filteredFlat, current, -1),
-                );
+                moveTo(nextEnabledIndex(navList, highlightIndex, event.key === 'ArrowDown' ? 1 : -1));
                 return;
             }
             if (event.key === 'Home') {
                 event.preventDefault();
-                setHighlightIndex(
-                    filteredFlat.findIndex((o) => o.disabled !== true),
-                );
+                moveTo(navList.findIndex((o) => o.disabled !== true));
                 return;
             }
             if (event.key === 'End') {
                 event.preventDefault();
                 let last = -1;
-                for (let i = 0; i < filteredFlat.length; i++) {
-                    const opt = filteredFlat[i];
-                    if (opt !== undefined && opt.disabled !== true) {
-                        last = i;
-                    }
+                for (let i = 0; i < navList.length; i++) {
+                    if (navList[i]?.disabled !== true) last = i;
                 }
-                setHighlightIndex(last);
+                moveTo(last);
                 return;
             }
             if (event.key === 'Enter') {
                 if (highlightIndex >= 0) {
                     event.preventDefault();
-                    const opt = filteredFlat[highlightIndex];
+                    const opt = navList[highlightIndex];
                     if (opt !== undefined) {
                         onSelectOption(opt);
                     }
@@ -310,17 +362,100 @@ export function Combobox(props: ComboboxProps) {
                 return;
             }
             if (event.key === 'Tab') {
+                // Tab leaves from the trigger, so focus goes on to the next field (and a sheet's
+                // focus trap sees a focused element it knows).
+                triggerRef.current?.focus();
                 setOpen(false);
                 return;
             }
         },
-        [filteredFlat, highlightIndex, onSelectOption],
+        [navList, highlightIndex, onSelectOption, moveTo],
     );
+
+    const rowProps = {
+        listId,
+        flatOptions: filteredFlat,
+        highlightIndex,
+        activeValue: value ?? null,
+        LinkComponent,
+        onSelect: onSelectOption,
+        onHover: setHighlightIndex,
+    };
+
+    const panel = open && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+                ref={panelRef}
+                className={cn('cbx-ui-combo-panel', panelClassName)}
+                data-cbx-scroll-layer=""
+            >
+                <div className="cbx-ui-combo-search-row">
+                    <SearchIcon />
+                    <input
+                        ref={inputRef}
+                        type="text"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        onKeyDown={onKeyDown}
+                        placeholder={searchPlaceholder}
+                        className="cbx-ui-combo-search"
+                        aria-label={searchPlaceholder}
+                        aria-controls={listId}
+                        aria-autocomplete="list"
+                        aria-activedescendant={
+                            highlightIndex >= 0
+                                ? `${listId}-${highlightIndex}`
+                                : undefined
+                        }
+                    />
+                </div>
+
+                {navList.length === 0 ? (
+                    <p className="cbx-ui-combo-empty" role="status">
+                        {emptyText}
+                    </p>
+                ) : null}
+                <ul
+                    id={listId}
+                    role="listbox"
+                    aria-label={ariaLabel ?? placeholder}
+                    className="cbx-ui-combo-list"
+                    hidden={navList.length === 0}
+                >
+                    {filteredGroups.map((group, groupIndex) => (
+                        <OptionGroup
+                            key={group.label || `group-${groupIndex}`}
+                            group={group}
+                            {...rowProps}
+                        />
+                    ))}
+                    {createOption !== null ? (
+                        <OptionRow
+                            opt={createOption}
+                            index={filteredFlat.length}
+                            {...rowProps}
+                            busy={creating}
+                        />
+                    ) : null}
+                </ul>
+
+                {footerLink !== undefined ? (
+                    <FooterLink
+                        label={footerLink.label}
+                        href={footerLink.href}
+                        LinkComponent={LinkComponent}
+                        onAfterClick={() => setOpen(false)}
+                    />
+                ) : null}
+            </div>,
+            panelContainer(containerRef.current),
+        )
+        : null;
 
     return (
         <div
             ref={containerRef}
-            className={cn('relative', triggerWidth === 'full' && 'w-full', className)}
+            className={cn('cbx-ui-combo', triggerWidth === 'full' && 'cbx-ui-combo--full', className)}
             onKeyDown={(event) => {
                 if (open && event.key === 'Escape') {
                     event.preventDefault();
@@ -338,20 +473,13 @@ export function Combobox(props: ComboboxProps) {
                 disabled={disabled}
                 aria-expanded={open}
                 aria-haspopup="listbox"
-                aria-controls={listId}
+                aria-controls={open ? listId : undefined}
                 aria-required={required}
                 aria-label={ariaLabel}
                 aria-describedby={props['aria-describedby'] ?? field['aria-describedby']}
                 aria-invalid={props['aria-invalid'] ?? field['aria-invalid']}
                 onClick={() => setOpen((v) => ! v)}
-                className={cn(
-                    'flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-left text-[13px] text-foreground transition-colors',
-                    triggerWidth === 'full' && 'w-full',
-                    'hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                    open && 'border-border-strong ring-2 ring-ring/30',
-                    disabled && 'cursor-not-allowed opacity-60',
-                    triggerClassName,
-                )}
+                className={cn('cbx-ui-combo-trigger', triggerClassName)}
             >
                 {activeOption?.avatar !== undefined ? (
                     <ComboboxAvatarChip
@@ -360,210 +488,134 @@ export function Combobox(props: ComboboxProps) {
                     />
                 ) : activeOption?.icon !== undefined ? (
                     <activeOption.icon
-                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                        className="cbx-ui-combo-icon"
                         strokeWidth={1.7}
                     />
                 ) : null}
                 <span
                     className={cn(
-                        'flex-1 truncate',
-                        activeOption === null || activeOption === undefined
-                            ? 'text-muted-foreground'
-                            : '',
+                        'cbx-ui-combo-value',
+                        (activeOption === null || activeOption === undefined) && 'is-placeholder',
                     )}
                 >
                     {activeOption !== null && activeOption !== undefined
                         ? activeOption.label
                         : placeholder}
                 </span>
-                <Chevron open={open} />
+                <Chevron />
             </button>
-
-            {open ? (
-                <div
-                    className={cn(
-                        'absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-md border border-border bg-popover shadow-lg',
-                        panelClassName,
-                    )}
-                >
-                    <div className="border-b border-border/60 px-2 py-2">
-                        <div className="relative">
-                            <SearchIcon />
-                            {/* 16px below 768px: iOS zooms into a smaller field when it takes focus. */}
-                            <input
-                                ref={inputRef}
-                                type="text"
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                                onKeyDown={onKeyDown}
-                                placeholder={searchPlaceholder}
-                                className="h-8 w-full rounded-sm border-0 bg-transparent pl-7 pr-2 text-base outline-none placeholder:text-muted-foreground/70 md:text-[13px]"
-                                aria-controls={listId}
-                                aria-autocomplete="list"
-                                aria-activedescendant={
-                                    highlightIndex >= 0
-                                        ? `${listId}-${highlightIndex}`
-                                        : undefined
-                                }
-                            />
-                        </div>
-                    </div>
-
-                    <ul
-                        id={listId}
-                        ref={listRef}
-                        role="listbox"
-                        className="max-h-72 overflow-y-auto py-1"
-                    >
-                        {filteredFlat.length === 0 ? (
-                            <li className="px-3 py-6 text-center text-[13px] text-muted-foreground">
-                                {emptyText}
-                            </li>
-                        ) : (
-                            filteredGroups.map((group, groupIndex) => (
-                                <ComboboxGroupRows
-                                    key={group.label || `group-${groupIndex}`}
-                                    group={group}
-                                    flatOptions={filteredFlat}
-                                    listId={listId}
-                                    highlightIndex={highlightIndex}
-                                    activeValue={value ?? null}
-                                    LinkComponent={LinkComponent}
-                                    onSelect={onSelectOption}
-                                    onHover={(idx) => setHighlightIndex(idx)}
-                                />
-                            ))
-                        )}
-                    </ul>
-
-                    {footerLink !== undefined ? (
-                        <FooterLink
-                            label={footerLink.label}
-                            href={footerLink.href}
-                            LinkComponent={LinkComponent}
-                            onAfterClick={() => setOpen(false)}
-                        />
-                    ) : null}
-                </div>
-            ) : null}
+            {panel}
         </div>
     );
 }
 
-function ComboboxGroupRows({
-    group,
-    flatOptions,
+type RowProps = {
+    listId: string;
+    flatOptions: ComboboxOption[];
+    highlightIndex: number;
+    activeValue: string | null;
+    LinkComponent?: LinkComp | undefined;
+    onSelect: (opt: ComboboxOption) => void;
+    onHover: (idx: number) => void;
+};
+
+/** A group of option rows, under its heading when it has one. Shared with TagInput. */
+export function OptionGroup({ group, ...rowProps }: RowProps & { group: ComboboxGroup }) {
+    if (group.options.length === 0) return null;
+    const rows = group.options.map((opt) => (
+        <OptionRow
+            key={opt.value}
+            opt={opt}
+            index={rowProps.flatOptions.indexOf(opt)}
+            {...rowProps}
+        />
+    ));
+    if (group.label === '') return <>{rows}</>;
+    const headingId = `${rowProps.listId}-g-${rowProps.flatOptions.indexOf(group.options[0]!)}`;
+    return (
+        <li role="presentation">
+            <div id={headingId} className="cbx-ui-combo-group" aria-hidden="true">
+                {group.label}
+            </div>
+            <ul role="group" aria-labelledby={headingId} className="cbx-ui-combo-grouplist">
+                {rows}
+            </ul>
+        </li>
+    );
+}
+
+/**
+ * One row. The `option` role sits on the button or link itself (the list item is presentation),
+ * so there is no interactive element nested in an option.
+ */
+export function OptionRow({
+    opt,
+    index,
     listId,
     highlightIndex,
     activeValue,
     LinkComponent,
     onSelect,
     onHover,
-}: {
-    group: ComboboxGroup;
-    flatOptions: ComboboxOption[];
-    listId: string;
-    highlightIndex: number;
-    activeValue: string | null;
-    LinkComponent: LinkComp | undefined;
-    onSelect: (opt: ComboboxOption) => void;
-    onHover: (idx: number) => void;
-}) {
-    if (group.options.length === 0) return null;
+    busy = false,
+}: RowProps & { opt: ComboboxOption; index: number; busy?: boolean }) {
+    const isCreate = opt.value === CREATE;
+    const isActive = ! isCreate && opt.value === activeValue;
+    const common = {
+        id: `${listId}-${index}`,
+        role: 'option',
+        'aria-selected': isActive,
+        'aria-disabled': opt.disabled === true || undefined,
+        'aria-busy': busy || undefined,
+        tabIndex: -1,
+        'data-highlighted': index === highlightIndex ? '' : undefined,
+        'data-active': isActive ? '' : undefined,
+        className: cn('cbx-ui-combo-option', isCreate && 'cbx-ui-combo-create'),
+        onMouseEnter: () => onHover(index),
+    } as const;
+
+    const inner = (
+        <>
+            {isCreate ? (
+                busy ? <span className="cbx-ui-spinner cbx-ui-combo-icon" aria-hidden="true" /> : <Plus />
+            ) : opt.avatar !== undefined ? (
+                <ComboboxAvatarChip avatar={opt.avatar} fallbackLabel={opt.label} />
+            ) : opt.icon !== undefined ? (
+                <opt.icon className="cbx-ui-combo-icon" strokeWidth={1.7} />
+            ) : null}
+            <span className="cbx-ui-combo-text">
+                <span className="cbx-ui-combo-label">{opt.label}</span>
+                {opt.secondary !== undefined ? (
+                    <span className="cbx-ui-combo-secondary">{opt.secondary}</span>
+                ) : null}
+            </span>
+            {isActive ? <Check /> : null}
+        </>
+    );
+
+    if (opt.href !== undefined && LinkComponent !== undefined) {
+        // A router Link does not pass ARIA through on every framework, so the row wraps it.
+        const { tabIndex: _unused, ...row } = common;
+        return (
+            <li {...row} className={cn(common.className, 'cbx-ui-combo-linkrow')}>
+                <LinkComponent href={opt.href} prefetch className="cbx-ui-combo-link">
+                    {inner}
+                </LinkComponent>
+            </li>
+        );
+    }
 
     return (
-        <>
-            {group.label !== '' ? (
-                <li
-                    role="presentation"
-                    className="text-mono px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.18em] text-muted-foreground/70 uppercase"
-                >
-                    {group.label}
-                </li>
-            ) : null}
-            {group.options.map((opt) => {
-                const flatIndex = flatOptions.indexOf(opt);
-                const isHighlighted = flatIndex === highlightIndex;
-                const isActive = opt.value === activeValue;
-                const inner = (
-                    <div className="flex w-full min-w-0 items-center gap-2.5 px-2.5 py-2">
-                        {opt.avatar !== undefined ? (
-                            <ComboboxAvatarChip
-                                avatar={opt.avatar}
-                                fallbackLabel={opt.label}
-                            />
-                        ) : opt.icon !== undefined ? (
-                            <opt.icon
-                                className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                                strokeWidth={1.7}
-                            />
-                        ) : null}
-                        <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                            <span className="truncate text-[13px] font-medium text-foreground">
-                                {opt.label}
-                            </span>
-                            {opt.secondary !== undefined ? (
-                                <span className="text-mono truncate text-[10px] text-muted-foreground">
-                                    {opt.secondary}
-                                </span>
-                            ) : null}
-                        </div>
-                        {isActive ? <Check /> : null}
-                    </div>
-                );
-
-                const className = cn(
-                    'group block w-full rounded-sm transition-colors text-left',
-                    opt.disabled === true && 'cursor-not-allowed opacity-50',
-                    isHighlighted && opt.disabled !== true && 'bg-secondary',
-                    isActive && 'bg-accent-soft hover:bg-accent-soft/80',
-                );
-
-                if (
-                    opt.href !== undefined &&
-                    LinkComponent !== undefined
-                ) {
-                    return (
-                        <li
-                            key={opt.value}
-                            id={`${listId}-${flatIndex}`}
-                            role="option"
-                            aria-selected={isActive}
-                            aria-disabled={opt.disabled === true}
-                            onMouseEnter={() => onHover(flatIndex)}
-                        >
-                            <LinkComponent
-                                href={opt.href}
-                                prefetch
-                                className={className}
-                            >
-                                {inner}
-                            </LinkComponent>
-                        </li>
-                    );
-                }
-
-                return (
-                    <li
-                        key={opt.value}
-                        id={`${listId}-${flatIndex}`}
-                        role="option"
-                        aria-selected={isActive}
-                        aria-disabled={opt.disabled === true}
-                        onMouseEnter={() => onHover(flatIndex)}
-                    >
-                        <button
-                            type="button"
-                            disabled={opt.disabled === true}
-                            onClick={() => onSelect(opt)}
-                            className={className}
-                        >
-                            {inner}
-                        </button>
-                    </li>
-                );
-            })}
-        </>
+        <li role="presentation">
+            <button
+                type="button"
+                {...common}
+                disabled={opt.disabled === true}
+                onClick={() => onSelect(opt)}
+            >
+                {inner}
+            </button>
+        </li>
     );
 }
 
@@ -578,8 +630,7 @@ function FooterLink({
     LinkComponent: LinkComp | undefined;
     onAfterClick: () => void;
 }) {
-    const className =
-        'flex items-center gap-2 border-t border-border/60 px-3 py-2.5 text-[13px] font-medium text-info-text transition-colors hover:bg-info-soft';
+    const className = 'cbx-ui-combo-footer';
 
     if (LinkComponent !== undefined) {
         return (
@@ -624,7 +675,7 @@ function ComboboxAvatarChip({
             <img
                 src={avatar.src}
                 alt=""
-                className="h-5 w-5 shrink-0 rounded-sm bg-secondary object-cover"
+                className="cbx-ui-combo-avatar"
                 loading="lazy"
             />
         );
@@ -633,10 +684,7 @@ function ComboboxAvatarChip({
     return (
         <span
             style={style}
-            className={cn(
-                'flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-[9px] font-semibold tracking-tight',
-                avatar.accent === undefined && 'bg-info-soft text-info-text',
-            )}
+            className={cn('cbx-ui-combo-avatar', avatar.accent === undefined && 'is-initials')}
         >
             {initials}
         </span>
@@ -677,7 +725,8 @@ function filterGroups(
         .filter((group) => group.options.length > 0);
 }
 
-function matchesQuery(option: ComboboxOption, q: string): boolean {
+/** Whether `option` matches the lower-cased, trimmed query `q`. Shared with TagInput. */
+export function matchesQuery(option: ComboboxOption, q: string): boolean {
     const haystack = [
         option.label,
         option.secondary ?? '',
@@ -689,7 +738,8 @@ function matchesQuery(option: ComboboxOption, q: string): boolean {
     return haystack.includes(q);
 }
 
-function nextEnabledIndex(
+/** The next enabled row from `current` in `direction`, wrapping. Shared with TagInput. */
+export function nextEnabledIndex(
     options: ComboboxOption[],
     current: number,
     direction: 1 | -1,
@@ -697,7 +747,7 @@ function nextEnabledIndex(
     const total = options.length;
     if (total === 0) return -1;
 
-    let i = current;
+    let i = current < 0 && direction === -1 ? 0 : current;
     for (let step = 0; step < total; step++) {
         i = (i + direction + total) % total;
         const opt = options[i];
@@ -708,7 +758,10 @@ function nextEnabledIndex(
     return -1;
 }
 
-function Chevron({ open }: { open: boolean }) {
+/** The value of the create row in a list built by `OptionRow` (TagInput's "Add “…”"). */
+export const CREATE_ROW = CREATE;
+
+function Chevron() {
     return (
         <svg
             width="14"
@@ -720,10 +773,7 @@ function Chevron({ open }: { open: boolean }) {
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden
-            className={cn(
-                'shrink-0 text-muted-foreground transition-transform duration-150',
-                open && 'rotate-180',
-            )}
+            className="cbx-ui-combo-chevron"
         >
             <path d="m3.5 5.5 3.5 3.5 3.5-3.5" />
         </svg>
@@ -741,7 +791,7 @@ function Check() {
             strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="shrink-0 text-accent"
+            className="cbx-ui-combo-check"
             aria-hidden
         >
             <path d="m3 7.5 2.5 2.5L11 4.5" />
@@ -752,15 +802,15 @@ function Check() {
 function Plus() {
     return (
         <svg
-            width="12"
-            height="12"
+            width="14"
+            height="14"
             viewBox="0 0 12 12"
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="shrink-0"
+            className="cbx-ui-combo-icon"
             aria-hidden
         >
             <path d="M6 2v8M2 6h8" />
@@ -779,7 +829,7 @@ function SearchIcon() {
             strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="cbx-ui-combo-search-icon"
             aria-hidden
         >
             <circle cx="6" cy="6" r="4.25" />

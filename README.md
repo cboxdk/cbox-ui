@@ -120,7 +120,7 @@ Plain CSS in `tokens/controls.css` (`cbx-ui-*` classes in `@layer components`), 
 an app without the tokens import. In a Tailwind v4 app a utility on `className` (`w-full`,
 `mt-2`) wins over the component's own rule. Light and dark come from the tokens; fields are 16px
 below 768px so iOS does not zoom. The few words the components say themselves ("Close",
-"(required)", "(optional)") go through `CboxLocalizationProvider`; everything else is a prop.
+"(required)", "(optional)", "Create “{query}”", "Add “{tag}”", "Remove {tag}", "Add a tag…" and the TagInput messages) go through `CboxLocalizationProvider`; everything else is a prop.
 
 | Export | What it does |
 |---|---|
@@ -131,6 +131,8 @@ below 768px so iOS does not zoom. The few words the components say themselves ("
 | `RadioGroup` | A labelled group of native radios: arrow keys move, Tab enters at the checked one. Options take a `hint` and `disabled`; `labelHidden` keeps the question for screen readers only. |
 | `Switch` | An immediate on/off (`role="switch"`). Named by its `Field`, or `aria-label`. A setting that waits for Save is a `Checkbox`. |
 | `Sheet` / `SheetClose` / `useSheetClose` | A modal sheet portalled to `<body>`, never a centred modal: a panel sliding in from the right from 768px (`size` sm / md / lg: 26, 30 or 44rem wide), a bottom sheet on a phone that drags down to close. `title`, `description`, `footer`. Focus moves in (to `autoFocus` / `data-autofocus`, else the first field, else Close, never a footer action), Tab stays inside, the page behind is `inert` and does not scroll, Escape / Close / the scrim close it (`dismissible={false}` keeps the scrim from closing it), and focus goes back to the opener. `SheetClose` is a Button that closes the sheet it is in. `Dialog` / `DialogClose` / `useDialogClose` are deprecated aliases that render the same sheet. |
+| `Combobox` | The select (native `<select>` is not used). A 36px trigger that never changes size; the panel is portalled (into the Sheet it sits in, else `<body>`) and placed against the trigger, so an `overflow: hidden` parent never clips it, it opens upwards near the bottom of the screen, and it is at least 16rem wide (up to 22rem for long labels). Search, groups, avatars, `footerLink`, value mode (`value` + `onChange`) or navigation mode (`href` + `LinkComponent`). `onCreate(query)` adds a "Create “…”" row when what was typed matches no label; return a promise to show a spinner until it settles. `createLabel(query)` changes its text. Escape closes only the panel. |
+| `TagInput` | Tags as chips in one field: Enter adds the highlighted suggestion or what was typed, a comma (or a pasted list) adds the text as typed, Backspace in the empty input removes the last chip, × removes one. `suggestions` (Combobox options) filter as the person types; `creatable={false}` allows suggestions only. `normalize` (e.g. lower case), `validate(tag)`, `maxLength`, `maxTags`: a problem shows in the list's place and is announced, the field does not move. Takes its label, hint and error from a `Field`. |
 | `Spinner` | The indeterminate progress ring. Silent by default; `label` makes it a live status. |
 
 ### Charts
