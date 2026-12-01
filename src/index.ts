@@ -107,6 +107,7 @@ export {
 export { Spinner, type SpinnerProps } from './primitives/spinner';
 export { Slider, type SliderProps } from './primitives/slider';
 export { Switch, type SwitchProps } from './primitives/switch';
+export { TagInput, type TagInputProps } from './primitives/tag-input';
 
 // Cross-app surface runtime — single overlay layer (modal/drawer) that
 // every Cbox app mounts so chrome controls (bell, search trigger) can

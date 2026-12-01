@@ -11,7 +11,9 @@
  * `controls=1` shows the form controls (Button, Field, Input, Checkbox, RadioGroup, Switch) in
  * every state; `dialog=1` opens the Dialog over them. With `fixture=billing`, `lang=da|de|fi`
  * translates Help's footer (the words that run longest in other languages) and `portal=0` leaves
- * the support portal out, as for an app without one.
+ * the support portal out, as for an app without one. `pickers=1` shows Combobox and TagInput where
+ * they used to break: a narrow trigger, inside `overflow: hidden`, at the bottom of the screen and in
+ * a Sheet (`pickers=1&sheet=1` opens it).
  */
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -29,6 +31,8 @@ import { Input, Textarea } from '../../src/primitives/input';
 import { RadioGroup } from '../../src/primitives/radio-group';
 import { Slider } from '../../src/primitives/slider';
 import { Switch } from '../../src/primitives/switch';
+import { Combobox, type ComboboxOption } from '../../src/primitives/combobox';
+import { TagInput } from '../../src/primitives/tag-input';
 
 const params = new URLSearchParams(window.location.search);
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light';
@@ -256,6 +260,64 @@ function Controls() {
     );
 }
 
+const PROJECTS: ComboboxOption[] = ['Shared', 'Personal', 'Assistant', 'atlas', 'Baseimages', 'Billing', 'Brain', 'Cbox', 'Cbox Telemetry', 'Infrastructure'].map(label => ({ value: label.toLowerCase().replace(/\s+/g, '-'), label }));
+const TAGS: ComboboxOption[] = ['deploy', 'billing', 'infra', 'release', 'security', 'telemetry'].map(tag => ({ value: tag, label: tag }));
+
+function Pickers() {
+    const [project, setProject] = useState<string | null>(null);
+    const [projects, setProjects] = useState(PROJECTS);
+    const [tags, setTags] = useState<string[]>(['deploy', 'infra']);
+    const [sheet, setSheet] = useState(params.get('sheet') === '1');
+    const create = (name: string) => {
+        const option = { value: name.toLowerCase(), label: name };
+        setProjects(list => [...list, option]);
+        setProject(option.value);
+    };
+    const lower = (tag: string) => tag.trim().toLowerCase();
+    const slug = (tag: string) => (/^[a-z0-9-]+$/.test(tag) ? null : 'Use lower-case letters, digits and dashes.');
+    return (
+        <div className="fixture-controls fixture-pickers">
+            <h1 className="fixture-title">Pickers</h1>
+            <div className="fixture-buttons">
+                <Combobox ariaLabel="Project" placeholder="Project" items={projects} value={project} onChange={setProject} onCreate={create} />
+                <span className="fixture-mono">All memories</span>
+                <Button onClick={() => setSheet(true)}>Edit memory</Button>
+            </div>
+            <div className="fixture-form" style={{ overflow: 'hidden' }} data-testid="clip">
+                <Field label="Space (inside overflow: hidden)">
+                    <Combobox items={projects} value={project} onChange={setProject} onCreate={create} triggerWidth="full" />
+                </Field>
+                <Field label="Tags" hint="Lower case. Enter or a comma adds one.">
+                    <TagInput value={tags} onChange={setTags} suggestions={TAGS} normalize={lower} validate={slug} maxLength={24} />
+                </Field>
+            </div>
+            <div className="fixture-bottom" style={{ position: 'fixed', right: 24, bottom: 'calc(16px + var(--fixture-tabbar, 0px))' }}>
+                <Combobox ariaLabel="Source type" placeholder="Source type" items={['Conversation', 'Repository', 'File', 'Link'].map(label => ({ value: label, label }))} value="Conversation" onChange={() => undefined} />
+            </div>
+            <Dialog
+                open={sheet}
+                onOpenChange={setSheet}
+                title="Edit memory"
+                footer={
+                    <>
+                        <DialogClose>Cancel</DialogClose>
+                        <Button variant="primary">Save</Button>
+                    </>
+                }
+            >
+                <div style={{ display: 'grid', gap: 18 }}>
+                    <Field label="Space">
+                        <Combobox items={projects} value={project} onChange={setProject} onCreate={create} triggerWidth="full" />
+                    </Field>
+                    <Field label="Tags" hint="Lower case. Enter or a comma adds one.">
+                        <TagInput value={tags} onChange={setTags} suggestions={TAGS} normalize={lower} validate={slug} maxLength={24} />
+                    </Field>
+                </div>
+            </Dialog>
+        </div>
+    );
+}
+
 /** A wide sheet with a second one opened on top of it afterwards, as a person would. */
 function Stacked() {
     const [top, setTop] = useState(false);
@@ -273,6 +335,7 @@ function Stacked() {
 function Page() {
     if (params.get('charts') === '1') return <Charts />;
     if (params.get('controls') === '1') return <Controls />;
+    if (params.get('pickers') === '1') return <Pickers />;
     return (
         <div className="fixture-page">
             <p className="fixture-eyebrow">Webshop · {shell.context.levels[2]!.current.name}</p>

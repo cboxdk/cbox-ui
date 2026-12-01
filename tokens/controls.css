@@ -140,6 +140,136 @@
     textarea.cbx-ui-input { height: auto; padding: 8px 10px; line-height: 1.5; resize: vertical; }
     @media (max-width: 767px) { .cbx-ui-input, .cbx-ui-input--lg { font-size: 16px; } }
 
+    /* ── Combobox: a 36px trigger that never changes size, and a panel portalled to <body> (or the
+       sheet it is in), placed `fixed` against the trigger by floating.ts. At least 16rem wide, up
+       to 22rem for long labels; it flips above the trigger near the bottom of the screen. */
+    .cbx-ui-combo { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; }
+    .cbx-ui-combo--full { display: block; width: 100%; }
+    .cbx-ui-combo-trigger {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        max-width: 100%;
+        padding: 0 10px 0 12px;
+        border: 1px solid var(--control-border);
+        border-radius: var(--radius-md, 8px);
+        background: var(--card);
+        color: var(--foreground);
+        font: inherit;
+        font-size: 13px;
+        line-height: 1;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .cbx-ui-combo--full .cbx-ui-combo-trigger { width: 100%; }
+    .cbx-ui-combo-trigger:hover:not(:disabled) { border-color: var(--border-strong); }
+    .cbx-ui-combo-trigger:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+    /* Open: a ring drawn with box-shadow, so the trigger's box stays exactly where it was. */
+    .cbx-ui-combo-trigger[aria-expanded='true'] { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+    .cbx-ui-combo-trigger[aria-invalid='true'] { border-color: var(--destructive); }
+    .cbx-ui-combo-trigger:disabled { opacity: 0.6; cursor: not-allowed; }
+    .cbx-ui-combo-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cbx-ui-combo-value.is-placeholder { color: var(--muted-foreground); }
+    .cbx-ui-combo-chevron { flex: none; color: var(--muted-foreground); transition: transform 150ms ease; }
+    .cbx-ui-combo-trigger[aria-expanded='true'] .cbx-ui-combo-chevron { transform: rotate(180deg); }
+    .cbx-ui-combo-icon { flex: none; width: 14px; height: 14px; color: var(--muted-foreground); }
+    .cbx-ui-combo-avatar {
+        display: inline-flex; flex: none; align-items: center; justify-content: center;
+        width: 20px; height: 20px; border-radius: 6px; object-fit: cover;
+        background: var(--secondary); font-size: 9px; font-weight: 600; letter-spacing: -0.01em;
+    }
+    .cbx-ui-combo-avatar.is-initials { background: var(--info-soft); color: var(--info-text); }
+
+    .cbx-ui-combo-panel {
+        position: fixed;
+        /* Above a sheet (91) when it is inside one; a page's combobox closes before a sheet opens. */
+        z-index: 95;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--popover);
+        color: var(--popover-foreground);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 1px 2px oklch(0.2 0.02 75 / 0.08), 0 12px 32px oklch(0.2 0.02 75 / 0.18);
+        font-family: var(--font-sans, system-ui, -apple-system, 'Segoe UI', sans-serif);
+        font-size: 13px;
+        line-height: 1.4;
+        animation: cbx-ui-fade 120ms ease;
+    }
+    .cbx-ui-combo-search-row { position: relative; flex: none; padding: 8px; border-bottom: 1px solid var(--border); }
+    .cbx-ui-combo-search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none; }
+    .cbx-ui-combo-search {
+        box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 32px;
+        padding: 0 8px 0 28px; border: 0; border-radius: 6px; background: transparent;
+        color: var(--foreground); font: inherit; font-size: 13px; outline: none;
+    }
+    .cbx-ui-combo-search::placeholder { color: var(--muted-foreground); opacity: 1; }
+    .cbx-ui-combo-list { flex: 1 1 auto; min-height: 0; max-height: 18rem; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+    .cbx-ui-combo-list[hidden] { display: none; }
+    .cbx-ui-combo-grouplist { margin: 0; padding: 0; list-style: none; }
+    .cbx-ui-combo-group { padding: 8px 8px 4px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted-foreground); }
+    .cbx-ui-combo-option {
+        box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%;
+        min-height: 36px; margin: 0 0 2px; padding: 6px 8px; border: 0; border-radius: 6px;
+        background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer;
+    }
+    .cbx-ui-combo-linkrow { padding: 0; }
+    .cbx-ui-combo-link { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 8px; color: inherit; text-decoration: none; }
+    .cbx-ui-combo-option[data-highlighted] { background: var(--secondary); }
+    .cbx-ui-combo-option[data-active] { background: var(--accent-soft); }
+    .cbx-ui-combo-option[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+    .cbx-ui-combo-text { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+    .cbx-ui-combo-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .cbx-ui-combo-secondary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; color: var(--muted-foreground); }
+    .cbx-ui-combo-check { flex: none; color: var(--accent); }
+    .cbx-ui-combo-create { color: var(--info-text); }
+    .cbx-ui-combo-create .cbx-ui-combo-icon { color: currentColor; }
+    .cbx-ui-combo-empty { margin: 0; padding: 16px 12px; text-align: center; color: var(--muted-foreground); }
+    .cbx-ui-combo-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; color: var(--destructive-text); border-bottom: 1px solid var(--border); }
+    .cbx-ui-combo-note:last-child { border-bottom: 0; }
+    .cbx-ui-combo-note .cbx-ui-combo-icon { margin-top: 1px; color: currentColor; }
+    .cbx-ui-combo-footer { display: flex; flex: none; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); color: var(--info-text); font-weight: 500; text-decoration: none; }
+    .cbx-ui-combo-footer:hover { background: var(--info-soft); }
+
+    /* ── TagInput: chips and the input in one field box. 36px tall while it holds one row; chips
+       are 24px, so the box never changes height while typing, opening or validating. */
+    .cbx-ui-tags {
+        box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+        width: 100%; min-height: 36px; padding: 5px 8px 5px 5px;
+        border: 1px solid var(--control-border); border-radius: var(--radius-md, 8px);
+        background: var(--card); color: var(--foreground); font-size: 13px; cursor: text;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .cbx-ui-tags:hover:not(:focus-within):not([data-disabled]) { border-color: var(--border-strong); }
+    .cbx-ui-tags:focus-within { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+    .cbx-ui-tags[data-invalid] { border-color: var(--destructive); }
+    .cbx-ui-tags[data-invalid]:focus-within { box-shadow: 0 0 0 1px var(--destructive); }
+    .cbx-ui-tags[data-disabled] { opacity: 0.6; cursor: not-allowed; }
+    .cbx-ui-tag {
+        box-sizing: border-box; display: inline-flex; align-items: center; gap: 2px;
+        height: 24px; max-width: 100%; padding: 0 2px 0 8px; border-radius: 6px;
+        background: var(--secondary); border: 1px solid var(--border); font-size: 12.5px; font-weight: 500; line-height: 1;
+    }
+    .cbx-ui-tag-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cbx-ui-tag-remove {
+        display: inline-flex; flex: none; align-items: center; justify-content: center;
+        width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px;
+        background: transparent; color: var(--muted-foreground); cursor: pointer;
+    }
+    .cbx-ui-tag-remove:hover { background: var(--border); color: var(--foreground); }
+    .cbx-ui-tag-remove > svg { width: 12px; height: 12px; }
+    .cbx-ui-tags-input {
+        flex: 1 0 6rem; min-width: 6rem; height: 24px; padding: 0 0 0 3px; border: 0;
+        background: transparent; color: var(--foreground); font: inherit; font-size: 13px; outline: none;
+    }
+    .cbx-ui-tags-input::placeholder { color: var(--muted-foreground); opacity: 1; }
+    @media (max-width: 767px) { .cbx-ui-combo-search, .cbx-ui-tags-input { font-size: 16px; } }
+
     /* ── Checkbox and radio: a 16px native box drawn on the tokens, a 24px hit area. */
     .cbx-ui-check,
     .cbx-ui-radio { display: flex; align-items: flex-start; gap: 9px; }
