@@ -101,9 +101,16 @@ test('tags: Enter and comma add chips, validation shows without moving the field
     await page.keyboard.type('ops,');
     await expect(sheet.locator('.cbx-ui-tag-label')).toHaveText(['deploy', 'infra', 'release', 'ops']);
     const grown = await box(field);
-    await page.keyboard.type('no spaces');
-    await expect(page.locator('.cbx-ui-combo-note')).toHaveText('Use lower-case letters, digits and dashes.');
-    expect(await box(field)).toEqual(grown);
+    // Typed text is cleaned up into a tag, not refused.
+    await page.keyboard.type('No Spaces!');
+    await expect(page.getByRole('option', { name: 'Add “no-spaces”' })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(sheet.locator('.cbx-ui-tag-label').last()).toHaveText('no-spaces');
+    // Only a hard limit is refused, with its message in the list's place; the field does not move.
+    const before2 = await box(field);
+    await page.keyboard.type('a-tag-that-is-far-too-long-to-keep');
+    await expect(page.locator('.cbx-ui-combo-note')).toHaveText('Keep it to 24 characters.');
+    expect(await box(field)).toEqual(before2);
     expect(grown.width).toBe(before.width);
     await audit(page);
     await expect(page).toHaveScreenshot('light-tags-sheet.png');
