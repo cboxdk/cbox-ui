@@ -106,10 +106,11 @@ test('tags: Enter and comma add chips, validation shows without moving the field
     await expect(page.getByRole('option', { name: 'Add “no-spaces”' })).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(sheet.locator('.cbx-ui-tag-label').last()).toHaveText('no-spaces');
-    // Only a hard limit is refused, with its message in the list's place; the field does not move.
+    // A tag longer than maxLength is cut to length, not refused; the field does not move while typing.
     const before2 = await box(field);
     await page.keyboard.type('a-tag-that-is-far-too-long-to-keep');
-    await expect(page.locator('.cbx-ui-combo-note')).toHaveText('Keep it to 24 characters.');
+    await expect(page.getByRole('option', { name: 'Add “a-tag-that-is-far-too-lo”' })).toBeVisible();
+    await expect(page.locator('.cbx-ui-combo-note')).toHaveCount(0);
     expect(await box(field)).toEqual(before2);
     expect(grown.width).toBe(before.width);
     await audit(page);
