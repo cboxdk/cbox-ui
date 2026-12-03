@@ -11,8 +11,8 @@ import { panelContainer, useAnchoredPanel } from './floating';
  * TimePicker — a time of day as `HH:MM` (24-hour, or `null`), in place of `<input type="time">`.
  * The Combobox's trigger and a panel with a field to type in and the times at `step` minutes to
  * pick from. Typing understands how people write a time ("930", "9.30", "21:30", "9pm", "9:30 am");
- * Enter takes what was typed even off the step, and the list follows it. Shown in the host's
- * locale (24-hour or AM/PM), stored in 24-hour.
+ * Enter takes what was typed even off the step, and the list follows it. Shown on a 24-hour clock
+ * unless `hourCycle="h12"` asks for AM/PM; always stored in 24-hour.
  */
 export type TimePickerProps = Pick<AriaAttributes, 'aria-describedby' | 'aria-invalid'> & {
     /** The time as `HH:MM`, or `null`. */
@@ -20,6 +20,8 @@ export type TimePickerProps = Pick<AriaAttributes, 'aria-describedby' | 'aria-in
     onChange: (value: string | null) => void;
     /** Minutes between the times in the list. Default 15. */
     step?: number;
+    /** `h23` shows 21:30 (default), `h12` shows 9:30 PM. Typing understands both either way. */
+    hourCycle?: HourCycle;
     /** The earliest time, `HH:MM`. */
     min?: string;
     /** The latest time, `HH:MM`. */
@@ -36,6 +38,8 @@ export type TimePickerProps = Pick<AriaAttributes, 'aria-describedby' | 'aria-in
     className?: string;
 };
 
+export type HourCycle = 'h23' | 'h12';
+
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export function TimePicker(props: TimePickerProps) {
@@ -45,6 +49,7 @@ export function TimePicker(props: TimePickerProps) {
         value,
         onChange,
         step = 15,
+        hourCycle = 'h23',
         min,
         max,
         placeholder = t('Pick a time'),
@@ -60,7 +65,7 @@ export function TimePicker(props: TimePickerProps) {
     const id = props.id ?? field.id ?? reactId;
     const listId = `${id}-times`;
     const picked = parseTime(value ?? '');
-    const format = useMemo(() => timeFormat(locale), [locale]);
+    const format = useMemo(() => timeFormat(locale, hourCycle), [locale, hourCycle]);
 
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -266,6 +271,8 @@ export type DateTimePickerProps = Pick<AriaAttributes, 'aria-describedby' | 'ari
     defaultTime?: string;
     /** Minutes between the times in the list. Default 15. */
     step?: number;
+    /** `h23` (default) or `h12`, as on TimePicker. */
+    hourCycle?: HourCycle;
     clearable?: boolean;
     disabled?: boolean;
     required?: boolean;
@@ -274,7 +281,7 @@ export type DateTimePickerProps = Pick<AriaAttributes, 'aria-describedby' | 'ari
     className?: string;
 };
 
-export function DateTimePicker({ value, onChange, min, max, defaultTime = '09:00', step, clearable = true, disabled, required, ariaLabel, id, className, ...aria }: DateTimePickerProps) {
+export function DateTimePicker({ value, onChange, min, max, defaultTime = '09:00', step, hourCycle, clearable = true, disabled, required, ariaLabel, id, className, ...aria }: DateTimePickerProps) {
     const { t } = useCboxLocalization();
     const [day, time] = splitMoment(value);
     const minDay = min?.slice(0, 10);
@@ -301,6 +308,7 @@ export function DateTimePicker({ value, onChange, min, max, defaultTime = '09:00
                 {...(minTime !== undefined ? { min: minTime } : {})}
                 {...(maxTime !== undefined ? { max: maxTime } : {})}
                 {...(step !== undefined ? { step } : {})}
+                {...(hourCycle !== undefined ? { hourCycle } : {})}
                 value={time}
                 ariaLabel={t('Time')}
                 clearable={false}
@@ -344,11 +352,12 @@ function today(): string {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-function timeFormat(locale: string): Intl.DateTimeFormat {
+function timeFormat(locale: string, hourCycle: HourCycle): Intl.DateTimeFormat {
+    const options: Intl.DateTimeFormatOptions = hourCycle === 'h23' ? { hour: '2-digit', minute: '2-digit', hourCycle, timeZone: 'UTC' } : { hour: 'numeric', minute: '2-digit', hourCycle, timeZone: 'UTC' };
     try {
-        return new Intl.DateTimeFormat(locale.replace('_', '-') || undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+        return new Intl.DateTimeFormat(locale.replace('_', '-') || undefined, options);
     } catch {
-        return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
+        return new Intl.DateTimeFormat(undefined, options);
     }
 }
 

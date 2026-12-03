@@ -37,6 +37,14 @@ describe('TimePicker', () => {
         await user.click(screen.getByRole('button', { name: 'Digest at' }));
         await user.type(screen.getByRole('textbox', { name: 'Type a time' }), '9:07pm{Enter}');
         expect(onPick).toHaveBeenLastCalledWith('21:07');
+        expect(screen.getByRole('button', { name: 'Digest at' }).textContent).toBe('21:07');
+    });
+
+    it('shows AM/PM only when asked for h12', async () => {
+        const user = userEvent.setup();
+        render(<Digest locale="en-US" hourCycle="h12" />);
+        await user.click(screen.getByRole('button', { name: 'Digest at' }));
+        await user.type(screen.getByRole('textbox', { name: 'Type a time' }), '21:07{Enter}');
         expect(screen.getByRole('button', { name: 'Digest at' }).textContent).toMatch(/9:07\s?PM/);
     });
 
