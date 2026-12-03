@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0 — 2026-12-03
+
+### Added
+
+- **`TimePicker`**: a time of day as `HH:MM` (or `null`) in place of `<input type="time">`. The Combobox's trigger and a panel with a field to type in and the times at `step` minutes; typing understands how people write a time ("930", "9.30", "21:30", "9pm", "9:30 am") and Enter takes it even off the step. Shown 24-hour or AM/PM by the host's locale, stored 24-hour. `min`/`max`, `clearable`, `required`. New words through the translator: "Pick a time", "Type a time", "Use {time}", "Not a time. Try 9:30 or 21:30.", "Outside the times allowed here.".
+- **`DateTimePicker`**: a DatePicker and a TimePicker as one `YYYY-MM-DDTHH:MM` value, the same as `<input type="datetime-local">`'s, so a form swaps one for the other. Labels "Date" and "Time".
+- `parseTime(text)`, the parser the TimePicker uses.
+
 ## 0.18.0 — 2026-12-03
 
 ### Added

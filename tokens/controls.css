@@ -269,6 +269,19 @@
     .cbx-ui-date-chip:hover { background: var(--secondary); border-color: var(--border-strong); }
     .cbx-ui-date-chip:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
     .cbx-ui-date-clear { margin-left: auto; color: var(--muted-foreground); }
+    /* TimePicker: a field to type in and the times to pick from; DateTimePicker: the two side by side. */
+    .cbx-ui-time-trigger { min-width: 7.5rem; }
+    .cbx-ui-time-panel { min-width: 12rem; }
+    .cbx-ui-time-list { position: relative; max-height: 15rem; font-variant-numeric: tabular-nums; }
+    .cbx-ui-time-typed {
+        display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; margin: 4px; padding: 8px;
+        border: 0; border-radius: 6px; background: var(--accent-soft); color: var(--foreground); font: inherit; font-weight: 500; text-align: left; cursor: pointer;
+    }
+    .cbx-ui-time-typed + .cbx-ui-time-list { border-top: 1px solid var(--border); }
+    .cbx-ui-time-typed kbd { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; color: var(--muted-foreground); }
+    .cbx-ui-datetime { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cbx-ui-datetime > .cbx-ui-combo:first-child { flex: 1 1 9.5rem; }
+    .cbx-ui-datetime > .cbx-ui-combo:first-child .cbx-ui-combo-trigger { width: 100%; }
     @media (pointer: coarse) {
         .cbx-ui-date-grid th { width: 42px; }
         .cbx-ui-date-day { width: 42px; height: 42px; font-size: 14px; }
