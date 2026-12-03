@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`DatePicker` and `DateTimePicker` start the week on Monday for a bare language.** `en` names no country, and `Intl` filled in the United States, so English apps started on Sunday. A locale without a region now gets the ISO week (Monday); `en-US` and other Sunday regions still start on Sunday.
+
 ## 0.19.0 — 2026-12-03
 
 ### Added
