@@ -277,6 +277,7 @@ export function TagInput(props: TagInputProps) {
                 }
             }}
         >
+            <TagIcon />
             {value.map((tag) => {
                 const label = labelOf(tag);
                 return (
@@ -337,6 +338,16 @@ export function TagInput(props: TagInputProps) {
             </span>
             {panel}
         </div>
+    );
+}
+
+/** Marks the box as tags before any chip is in it, so an empty one does not read as a text field. */
+function TagIcon() {
+    return (
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" className="cbx-ui-tags-icon">
+            <path d="M2.75 2.75h4.6l5.9 5.9a1.3 1.3 0 0 1 0 1.84l-2.76 2.76a1.3 1.3 0 0 1-1.84 0l-5.9-5.9v-4.6Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            <circle cx="5.6" cy="5.6" r="1" fill="currentColor" />
+        </svg>
     );
 }
 
