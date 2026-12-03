@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.0 — 2026-12-03
+
+### Added
+
+- **`DatePicker`**: a calendar day as `YYYY-MM-DD` (or `null`) in place of the browser's `<input type="date">`, which looked different in every browser and opened the OS wheel on a phone. The Combobox's 36px trigger, and a month calendar in a portalled panel that flips above the trigger and stays in the viewport. Month and weekday names, the format and the first day of the week come from the host's locale; "Pick a date", "Previous month", "Next month", "Today" and "Clear" go through its translator. `min`/`max`, `presets`, `clearable`, `required`, `triggerWidth`. The WAI-ARIA date picker keyboard; focus moves into the calendar only from the keyboard or a mouse, never on a tap. Six rows always, so the panel keeps its height from month to month; 42px days on touch.
+- `useAnchoredPanel(…, ownWidth)`: a panel sized to its own content, not stretched to a full-width anchor.
+
 ## 0.17.1 — 2026-12-03
 
 ### Changed

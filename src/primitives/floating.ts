@@ -23,9 +23,10 @@ export function panelContainer(anchor: HTMLElement | null): HTMLElement {
  * when the panel does not fit below and there is more room above; shifted left to stay in the
  * viewport. Width is measured once per open (and on resize), from its content, then held, so the
  * panel does not change width while the person types and the list filters. Follows the anchor when
- * anything scrolls. `remeasure` re-runs the measurement when it changes (the anchor grew a row).
+ * anything scrolls. `remeasure` re-runs the measurement when it changes (the anchor grew a row);
+ * `ownWidth` sizes the panel to its content alone (a calendar), whatever the anchor's width.
  */
-export function useAnchoredPanel(open: boolean, anchor: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>, remeasure?: unknown): void {
+export function useAnchoredPanel(open: boolean, anchor: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>, remeasure?: unknown, ownWidth = false): void {
     useIsoLayoutEffect(() => {
         const element = panel.current;
         const target = anchor.current;
@@ -36,8 +37,9 @@ export function useAnchoredPanel(open: boolean, anchor: RefObject<HTMLElement | 
         const measure = () => {
             const box = target.getBoundingClientRect();
             const room = document.documentElement.clientWidth - 2 * MARGIN;
-            element.style.minWidth = `${Math.min(Math.max(box.width, MIN_WIDTH), room)}px`;
-            element.style.maxWidth = `${Math.min(Math.max(box.width, MAX_WIDTH), room)}px`;
+            // `ownWidth` (a calendar): as wide as its content, never stretched to a full-width trigger.
+            element.style.minWidth = ownWidth ? '0' : `${Math.min(Math.max(box.width, MIN_WIDTH), room)}px`;
+            element.style.maxWidth = ownWidth ? `${room}px` : `${Math.min(Math.max(box.width, MAX_WIDTH), room)}px`;
             element.style.width = 'max-content';
             element.style.maxHeight = 'none';
             width = element.offsetWidth;
@@ -78,5 +80,5 @@ export function useAnchoredPanel(open: boolean, anchor: RefObject<HTMLElement | 
             window.removeEventListener('resize', resize);
             window.removeEventListener('scroll', place, true);
         };
-    }, [open, anchor, panel, remeasure]);
+    }, [open, anchor, panel, remeasure, ownWidth]);
 }
