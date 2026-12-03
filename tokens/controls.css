@@ -232,6 +232,48 @@
     .cbx-ui-combo-empty { margin: 0; padding: 16px 12px; text-align: center; color: var(--muted-foreground); }
     .cbx-ui-combo-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; color: var(--destructive-text); border-bottom: 1px solid var(--border); }
     .cbx-ui-combo-note:last-child { border-bottom: 0; }
+
+    /* ── DatePicker: the Combobox's trigger and panel, with a month calendar inside. Six rows
+       always, so the panel keeps its height from month to month; 36px days (42px on touch). */
+    .cbx-ui-date-trigger { min-width: 9.5rem; }
+    .cbx-ui-date-panel { padding: 8px; width: max-content; overflow-y: auto; }
+    .cbx-ui-date-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 6px; }
+    .cbx-ui-date-month { flex: 1; text-align: center; font-weight: 600; font-size: 13px; text-transform: capitalize; }
+    .cbx-ui-date-nav {
+        display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+        padding: 0; border: 0; border-radius: var(--radius-md, 8px); background: none; color: var(--muted-foreground); cursor: pointer;
+    }
+    .cbx-ui-date-nav:hover:not(:disabled) { background: var(--secondary); color: var(--foreground); }
+    .cbx-ui-date-nav:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+    .cbx-ui-date-nav:disabled { opacity: 0.35; cursor: not-allowed; }
+    .cbx-ui-date-grid { border-collapse: separate; border-spacing: 2px; margin: 0 auto; }
+    .cbx-ui-date-grid th { width: 36px; height: 24px; padding: 0; font-size: 11px; font-weight: 500; color: var(--muted-foreground); text-align: center; text-transform: uppercase; }
+    .cbx-ui-date-grid td { padding: 0; }
+    .cbx-ui-date-day {
+        display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+        padding: 0; border: 0; border-radius: var(--radius-md, 8px); background: none; color: var(--foreground);
+        font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
+    }
+    .cbx-ui-date-day:hover:not(:disabled) { background: var(--secondary); }
+    .cbx-ui-date-day:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+    .cbx-ui-date-day[data-outside] { color: var(--muted-foreground); opacity: 0.6; }
+    .cbx-ui-date-day[data-today] { box-shadow: inset 0 0 0 1px var(--border-strong); font-weight: 600; }
+    .cbx-ui-date-day[data-selected], .cbx-ui-date-day[data-selected]:hover { background: var(--primary); color: var(--primary-foreground); opacity: 1; font-weight: 600; box-shadow: none; }
+    .cbx-ui-date-day:disabled { opacity: 0.3; cursor: not-allowed; text-decoration: line-through; }
+    .cbx-ui-date-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .cbx-ui-date-chip {
+        display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: 1px solid var(--border);
+        border-radius: 999px; background: none; color: var(--foreground); font: inherit; font-size: 12px; cursor: pointer;
+    }
+    .cbx-ui-date-chip:hover { background: var(--secondary); border-color: var(--border-strong); }
+    .cbx-ui-date-chip:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+    .cbx-ui-date-clear { margin-left: auto; color: var(--muted-foreground); }
+    @media (pointer: coarse) {
+        .cbx-ui-date-grid th { width: 42px; }
+        .cbx-ui-date-day { width: 42px; height: 42px; font-size: 14px; }
+        .cbx-ui-date-chip { height: 34px; padding: 0 12px; }
+    }
     .cbx-ui-combo-note .cbx-ui-combo-icon { margin-top: 1px; color: currentColor; }
     .cbx-ui-combo-footer { display: flex; flex: none; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); color: var(--info-text); font-weight: 500; text-decoration: none; }
     .cbx-ui-combo-footer:hover { background: var(--info-soft); }

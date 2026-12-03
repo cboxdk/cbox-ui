@@ -75,6 +75,7 @@ export {
     type ButtonVariant,
 } from './primitives/button';
 export { Checkbox, type CheckboxProps } from './primitives/checkbox';
+export { DatePicker, type DatePickerProps } from './primitives/date-picker';
 export {
     Dialog,
     DialogClose,
