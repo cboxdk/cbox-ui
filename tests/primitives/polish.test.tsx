@@ -174,7 +174,7 @@ describe('TagInput', () => {
         expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('c');
     });
 
-    it('normalizes, refuses a duplicate or a too long tag with a visible message, and keeps the text', async () => {
+    it('normalizes, refuses a duplicate with a visible message, and cuts a too long tag to length', async () => {
         const user = userEvent.setup();
         render(<Tags value={['infra']} normalize={tag => tag.trim().toLowerCase()} maxLength={5} />);
         const input = screen.getByRole('combobox', { name: 'Tags' });
@@ -184,12 +184,13 @@ describe('TagInput', () => {
         await user.keyboard('{Enter}');
         expect(chips()).toEqual(['infra']);
         await user.clear(input);
-        await user.type(input, 'toolong{Enter}');
-        expect(chips()).toEqual(['infra']);
-        expect(screen.getAllByText('Keep it to 5 characters.').length).toBeGreaterThan(0);
-        await user.clear(input);
+        await user.type(input, 'TooLong');
+        expect(screen.getByRole('option', { name: 'Add “toolo”' })).toBeTruthy();
+        expect(input.getAttribute('aria-invalid')).not.toBe('true');
+        await user.keyboard('{Enter}');
+        expect(chips()).toEqual(['infra', 'toolo']);
         await user.type(input, 'Ops{Enter}');
-        expect(chips()).toEqual(['infra', 'ops']);
+        expect(chips()).toEqual(['infra', 'toolo', 'ops']);
     });
 
     it('filters suggestions as it types and picks one with the arrows', async () => {

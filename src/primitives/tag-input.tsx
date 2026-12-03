@@ -28,7 +28,7 @@ export type TagInputProps = Pick<AriaAttributes, 'aria-describedby' | 'aria-inva
     normalize?: (tag: string) => string;
     /** A message when `tag` (normalized) is not allowed, else nothing. Shown under the field as the person types. */
     validate?: (tag: string) => string | null | undefined;
-    /** The most characters a tag may have. */
+    /** The most characters a tag may have. A longer one is cut to length (the "Add “…”" row shows the cut tag), never refused. */
     maxLength?: number;
     /** The most tags. */
     maxTags?: number;
@@ -96,13 +96,19 @@ export function TagInput(props: TagInputProps) {
     const problemWith = (tag: string, current: string[]): string | null => {
         if (current.includes(tag)) return t('“{tag}” is already added.', { tag: labelOf(tag) });
         if (maxTags !== undefined && current.length >= maxTags) return t('Up to {count} tags.', { count: maxTags });
-        if (maxLength !== undefined && tag.length > maxLength) return t('Keep it to {count} characters.', { count: maxLength });
         if (! creatable && ! suggestions.some((option) => option.value === tag)) return t('Choose one of the suggestions.');
         return validate?.(tag) ?? null;
     };
 
+    /** `normalize`, then cut to `maxLength` (and normalized again, so a cut never ends in a dash or a space). */
+    const clean = (text: string): string => {
+        const tag = normalize(text);
+        const chars = Array.from(tag);
+        return maxLength !== undefined && chars.length > maxLength ? normalize(chars.slice(0, maxLength).join('')) : tag;
+    };
+
     const typed = query.trim();
-    const candidate = typed === '' ? '' : normalize(query);
+    const candidate = typed === '' ? '' : clean(query);
     const lower = typed.toLowerCase();
     const full = maxTags !== undefined && value.length >= maxTags;
 
@@ -146,7 +152,7 @@ export function TagInput(props: TagInputProps) {
         let left: string | null = null;
         for (const part of parts) {
             if (part.trim() === '') continue;
-            const tag = normalize(part);
+            const tag = clean(part);
             const known = suggestions.find((option) => option.value === tag || option.label.toLowerCase() === part.trim().toLowerCase());
             const resolved = known?.value ?? tag;
             if (problemWith(resolved, next) === null) next.push(resolved);

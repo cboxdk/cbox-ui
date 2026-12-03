@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.1 — 2026-12-03
+
+### Changed
+
+- **`TagInput` cuts a tag longer than `maxLength` to length instead of refusing it.** The "Add “…”" row shows the cut tag before Enter, and a pasted list is cut tag by tag. The "Keep it to {count} characters." message is gone; duplicates, `maxTags` and `validate` still show their message.
+
 ## 0.17.0 — 2026-12-01
 
 ### Added
