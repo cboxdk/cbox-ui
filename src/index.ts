@@ -76,6 +76,7 @@ export {
 } from './primitives/button';
 export { Checkbox, type CheckboxProps } from './primitives/checkbox';
 export { DatePicker, type DatePickerProps } from './primitives/date-picker';
+export { DateTimePicker, TimePicker, parseTime, type DateTimePickerProps, type TimePickerProps } from './primitives/time-picker';
 export {
     Dialog,
     DialogClose,
