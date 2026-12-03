@@ -331,13 +331,18 @@ function monthGrid(month: string, firstDay: number): string[][] {
     return Array.from({ length: 6 }, (_, week) => Array.from({ length: 7 }, (_, day) => addDays(start, week * 7 + day)));
 }
 
-/** The locale's first day of the week (0 Sunday … 6 Saturday), from `Intl.Locale` week info where the engine has it, else Monday. */
+/**
+ * The locale's first day of the week (0 Sunday … 6 Saturday). A bare language such as `en` names
+ * no country, and `Intl` would fill in the United States and start on Sunday; it gets the ISO week,
+ * Monday. A locale with a region follows `Intl.Locale` week info where the engine has it.
+ */
 export function firstDayOfWeek(locale: string): number {
     try {
         const tag = new Intl.Locale(locale.replace('_', '-')) as Intl.Locale & {
             getWeekInfo?: () => { firstDay: number };
             weekInfo?: { firstDay: number };
         };
+        if (tag.region === undefined) return 1;
         const info = tag.getWeekInfo?.() ?? tag.weekInfo;
         if (info !== undefined) return info.firstDay % 7;
         const region = tag.maximize().region;

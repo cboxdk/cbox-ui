@@ -42,7 +42,11 @@ describe('DatePicker', () => {
 
     it('starts the week on the locale’s first day', async () => {
         expect(firstDayOfWeek('da')).toBe(1);
+        // A bare language names no country: the ISO week, not the United States' Sunday.
+        expect(firstDayOfWeek('en')).toBe(1);
+        expect(firstDayOfWeek('en-GB')).toBe(1);
         expect(firstDayOfWeek('en-US')).toBe(0);
+        expect(firstDayOfWeek('en_US')).toBe(0);
         const user = userEvent.setup();
         render(<Due locale="da" value="2026-02-10" />);
         await user.click(screen.getByRole('button', { name: 'Due' }));
