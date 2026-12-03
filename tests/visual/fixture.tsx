@@ -273,8 +273,8 @@ function Pickers() {
         setProjects(list => [...list, option]);
         setProject(option.value);
     };
-    const lower = (tag: string) => tag.trim().toLowerCase();
-    const slug = (tag: string) => (/^[a-z0-9-]+$/.test(tag) ? null : 'Use lower-case letters, digits and dashes.');
+    // Housekeeping is ours: whatever is typed becomes a clean tag ("No Spaces!" is no-spaces), never an error.
+    const lower = (tag: string) => tag.trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/[^\p{L}\p{N}-]/gu, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
     return (
         <div className="fixture-controls fixture-pickers">
             <h1 className="fixture-title">Pickers</h1>
@@ -287,8 +287,8 @@ function Pickers() {
                 <Field label="Space (inside overflow: hidden)">
                     <Combobox items={projects} value={project} onChange={setProject} onCreate={create} triggerWidth="full" />
                 </Field>
-                <Field label="Tags" hint="Lower case. Enter or a comma adds one.">
-                    <TagInput value={tags} onChange={setTags} suggestions={TAGS} normalize={lower} validate={slug} maxLength={24} />
+                <Field label="Tags" hint="Enter or a comma adds one.">
+                    <TagInput value={tags} onChange={setTags} suggestions={TAGS} normalize={lower} maxLength={24} />
                 </Field>
             </div>
             <div className="fixture-bottom" style={{ position: 'fixed', right: 24, bottom: 'calc(16px + var(--fixture-tabbar, 0px))' }}>
@@ -309,8 +309,8 @@ function Pickers() {
                     <Field label="Space">
                         <Combobox items={projects} value={project} onChange={setProject} onCreate={create} triggerWidth="full" />
                     </Field>
-                    <Field label="Tags" hint="Lower case. Enter or a comma adds one.">
-                        <TagInput value={tags} onChange={setTags} suggestions={TAGS} normalize={lower} validate={slug} maxLength={24} />
+                    <Field label="Tags" hint="Enter or a comma adds one.">
+                        <TagInput value={tags} onChange={setTags} suggestions={TAGS} normalize={lower} maxLength={24} />
                     </Field>
                 </div>
             </Dialog>
