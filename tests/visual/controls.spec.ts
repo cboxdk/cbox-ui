@@ -93,3 +93,21 @@ test('a stacked sheet dims the xl sheet underneath it, not only the page', async
     // shows it (a hit test cannot: the sheet underneath is inert, so it is skipped either way).
     await expect(page).toHaveScreenshot('light-stacked-sheets.png');
 });
+
+test('on touch every control takes a tap across at least 44px', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'pointer: coarse only');
+    await open(page, 'light');
+    const small = await page.evaluate(() => {
+        const selector = '.cbx-ui-input:not(textarea), .cbx-ui-combo-trigger, .cbx-ui-tags, .cbx-ui-btn, .cbx-ui-iconbtn, .cbx-ui-tag-remove, .cbx-ui-check-box, .cbx-ui-radio-box, .cbx-ui-switch';
+        return [...document.querySelectorAll<HTMLElement>(`.fixture-controls :is(${selector})`)]
+            .filter(el => el.offsetParent !== null)
+            .map(el => {
+                const box = el.getBoundingClientRect();
+                const hit = getComputedStyle(el, '::before');
+                const [w, h] = hit.content === 'none' ? [0, 0] : [parseFloat(hit.width) || 0, parseFloat(hit.height) || 0];
+                return { el: el.className.split(' ')[0], w: Math.max(box.width, w), h: Math.max(box.height, h) };
+            })
+            .filter(c => c.h < 43.5);
+    });
+    expect(small).toEqual([]);
+});

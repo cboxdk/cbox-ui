@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.19.6 — 2026-12-04
+
+### Fixed
+
+- **Every control takes a tap across at least 44px on a touch screen (`pointer: coarse`), in every app.**
+  - `Input`, the `Combobox`, `DatePicker` and `TimePicker` trigger, the picker's search field and `TagInput` are 44px tall (they were 36px).
+  - `Button` is 44px (it was 32px).
+  - Combobox options and calendar days are 44px (they were 36px and 42px).
+  - Small visual controls keep their look and get a 44px tap area: `Button size="sm"`, icon buttons (the sheet's ×), a tag's ×, the calendar's preset chips and month arrows, checkboxes, radios and `Switch`.
+  - Desktop is unchanged.
+  - Apps can drop their own coarse-pointer overrides for these controls.
+
 ## 0.19.5 — 2026-12-04
 
 ### Fixed
