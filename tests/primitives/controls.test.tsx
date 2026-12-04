@@ -335,6 +335,31 @@ describe('Dialog', () => {
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
     });
 
+    it('leaves a text field alone on touch, so no keyboard covers the sheet', () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener() {}, removeEventListener() {} }));
+        try {
+            const { unmount } = render(
+                <Harness>
+                    <Input aria-label="Name" />
+                </Harness>,
+            );
+            openIt();
+            expect(document.activeElement).toBe(screen.getByRole('dialog'));
+            unmount();
+
+            // A child's own autoFocus on a text field is undone too.
+            render(
+                <Harness>
+                    <Input aria-label="Name" autoFocus />
+                </Harness>,
+            );
+            openIt();
+            expect(document.activeElement).toBe(screen.getByRole('dialog'));
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('keeps Tab inside, both ways', () => {
         render(
             <Harness footer={<Button>Delete</Button>}>

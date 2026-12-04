@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useCboxLocalization } from '../context/localization';
+import { matches } from '../shell/media';
 import { useScrollLock } from '../shell/scroll-lock';
 import { useSheetDrag } from '../shell/sheet-drag';
 import { cn } from '../utils/cn';
@@ -52,6 +53,11 @@ const TABBABLE = [
     '[contenteditable]:not([contenteditable="false"])',
     '[tabindex]:not([tabindex="-1"])',
 ].join(',');
+
+/** A phone or tablet: a finger, no hover. */
+const TOUCH = '(pointer: coarse)';
+/** Fields that bring up the on-screen keyboard when focused. */
+const TEXT_ENTRY = 'textarea, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="range"]):not([type="color"]):not([type="file"])';
 
 function tabbables(root: HTMLElement): HTMLElement[] {
     const all = Array.from(root.querySelectorAll<HTMLElement>(TABBABLE)).filter((element) => element.tabIndex >= 0 && element.closest('[hidden], [inert]') === null);
@@ -112,7 +118,8 @@ function useNarrow(): boolean {
  * drags down to close. Cbox never centres a modal over the page; forms and confirmations open here.
  *
  * - Focus moves in on open: to an element marked `autoFocus` or `data-autofocus`, else the first
- *   field in the body, else the close button (never a destructive footer action).
+ *   field in the body, else the close button (never a destructive footer action). On touch a text
+ *   field is not focused (the keyboard would cover the sheet); the panel takes focus instead.
  * - Tab and Shift+Tab stay inside; everything behind is `inert` and hidden from assistive
  *   technology; the page behind does not scroll (iOS included).
  * - Escape closes it (unless a control inside handled Escape first, an open combobox say), as do
@@ -167,14 +174,23 @@ export function Sheet({ open, onOpenChange, title, description, footer, size = '
         };
     }, [open]);
 
-    // Move focus in.
+    // Move focus in. On touch a focused text field opens the keyboard over the sheet before the
+    // person has read it, so there the panel itself takes focus (still inside, for Tab and readers)
+    // and a field waits for a tap; a child's own autoFocus on a text field is undone the same way.
     useIsoLayoutEffect(() => {
         if (!open || panel.current === null) return;
         const root = panel.current;
-        if (root.contains(document.activeElement)) return;
+        const touch = matches(TOUCH);
+        const active = document.activeElement;
+        if (root.contains(active)) {
+            if (touch && active instanceof HTMLElement && active.matches(TEXT_ENTRY)) root.focus({ preventScroll: true });
+            return;
+        }
         const marked = root.querySelector<HTMLElement>('[data-autofocus]');
         const field = body.current?.querySelector<HTMLElement>('input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [role="combobox"]');
-        (marked ?? field ?? closeButton.current ?? root).focus({ preventScroll: true });
+        const wanted = marked ?? field;
+        if (touch && wanted?.matches(TEXT_ENTRY)) root.focus({ preventScroll: true });
+        else (wanted ?? closeButton.current ?? root).focus({ preventScroll: true });
     }, [open]);
 
     // Focus that escapes anyway (a script, a click in a third-party overlay) is brought back.

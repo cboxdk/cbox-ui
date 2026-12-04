@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.4 — 2026-12-04
+
+### Fixed
+
+- **`Sheet` and `Dialog` no longer open the keyboard on a phone.** On a touch screen (`pointer: coarse`) a sheet no longer focuses its first text field, a `data-autofocus` text field, or a child's own `autoFocus` text field; the panel takes focus instead, so Tab and screen readers still start inside. Desktop is unchanged.
+
 ## 0.19.3 — 2026-12-04
 
 ### Fixed

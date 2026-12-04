@@ -30,11 +30,12 @@ for (const theme of ['light', 'dark'] as const) {
             await expect(page.locator('.fixture-controls')).toHaveScreenshot(`${theme}-controls.png`);
         });
 
-        test('dialog', async ({ page }) => {
+        test('dialog', async ({ page }, info) => {
             await open(page, theme, '&dialog=1');
             const dialog = page.getByRole('dialog', { name: 'Delete project' });
             await expect(dialog).toBeVisible();
-            await expect(page.getByRole('textbox', { name: 'Type the project name to confirm' })).toBeFocused();
+            // A phone keeps the keyboard down: the panel takes focus, not the field.
+            await expect(info.project.name === 'mobile' ? dialog : page.getByRole('textbox', { name: 'Type the project name to confirm' })).toBeFocused();
             await audit(page);
             await expect(page).toHaveScreenshot(`${theme}-dialog.png`);
         });
@@ -58,14 +59,14 @@ for (const theme of ['light', 'dark'] as const) {
     });
 }
 
-test('dialog keyboard: Tab stays inside, Escape closes and focus goes back', async ({ page }) => {
+test('dialog keyboard: Tab stays inside, Escape closes and focus goes back', async ({ page }, info) => {
     await open(page, 'light');
     const opener = page.getByRole('button', { name: 'New project' });
     await opener.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Delete project' });
     await expect(dialog).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Type the project name to confirm' })).toBeFocused();
+    await expect(info.project.name === 'mobile' ? dialog : page.getByRole('textbox', { name: 'Type the project name to confirm' })).toBeFocused();
     // Field, Cancel, Delete project, Close, and round again.
     for (let step = 0; step < 6; step++) {
         await page.keyboard.press('Tab');
