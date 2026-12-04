@@ -282,11 +282,6 @@
     .cbx-ui-datetime { display: flex; flex-wrap: wrap; gap: 8px; }
     .cbx-ui-datetime > .cbx-ui-combo:first-child { flex: 1 1 9.5rem; }
     .cbx-ui-datetime > .cbx-ui-combo:first-child .cbx-ui-combo-trigger { width: 100%; }
-    @media (pointer: coarse) {
-        .cbx-ui-date-grid th { width: 42px; }
-        .cbx-ui-date-day { width: 42px; height: 42px; font-size: 14px; }
-        .cbx-ui-date-chip { height: 34px; padding: 0 12px; }
-    }
     .cbx-ui-combo-note .cbx-ui-combo-icon { margin-top: 1px; color: currentColor; }
     .cbx-ui-combo-footer { display: flex; flex: none; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); color: var(--info-text); font-weight: 500; text-decoration: none; }
     .cbx-ui-combo-footer:hover { background: var(--info-soft); }
@@ -474,7 +469,6 @@
     .cbx-ui-iconbtn:hover { background: var(--secondary); color: var(--foreground); }
     .cbx-ui-iconbtn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
     .cbx-ui-iconbtn > svg { width: 16px; height: 16px; }
-    @media (pointer: coarse) { .cbx-ui-iconbtn { width: 40px; height: 40px; } }
 
     /* ── Sheet: never a centred modal. A bottom sheet on a phone, a panel from the right from
        768px. The body is the only scroller, so the title and the actions stay put. */
@@ -542,4 +536,22 @@
     @keyframes cbx-ui-sheet-up { from { transform: translateY(100%); } }
     @keyframes cbx-ui-sheet-side { from { transform: translateX(100%); } }
     @media (prefers-reduced-motion: reduce) { .cbx-ui-overlay, .cbx-ui-sheet { animation: none; } }
+
+    /* ── Touch (pointer: coarse): every control takes a tap across at least 44px. Fields, pickers,
+       buttons, options and calendar days grow to 44px; small visual controls (ticks, the switch,
+       a tag's ×, icon buttons, preset chips, the small button) keep their look and get a 44px hit
+       area from ::before, so rows and tables keep their density. */
+    @media (pointer: coarse) {
+        .cbx-ui-input:not(textarea), .cbx-ui-combo-trigger, .cbx-ui-combo-search { height: 44px; }
+        .cbx-ui-tags { min-height: 44px; padding-block: 9px; }
+        .cbx-ui-btn:not(.cbx-ui-btn--sm) { height: 44px; padding-inline: 16px; }
+        .cbx-ui-combo-option, .cbx-ui-combo-link { min-height: 44px; }
+        .cbx-ui-date-grid th { width: 44px; }
+        .cbx-ui-date-day, .cbx-ui-date-nav { width: 44px; height: 44px; font-size: 14px; }
+        :is(.cbx-ui-btn--sm, .cbx-ui-iconbtn, .cbx-ui-date-chip, .cbx-ui-tag-remove) { position: relative; }
+        :is(.cbx-ui-btn--sm, .cbx-ui-date-chip)::before { content: ''; position: absolute; inset: -9px 0; }
+        :is(.cbx-ui-iconbtn, .cbx-ui-tag-remove)::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 44px; translate: -50% -50%; }
+        .cbx-ui-check-box::before, .cbx-ui-radio-box::before { inset: -14px; }
+        .cbx-ui-switch::before { inset: -13px -4px; }
+    }
 }
