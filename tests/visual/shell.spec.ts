@@ -280,6 +280,22 @@ test('phone context pill cuts long names short of its chevron', async ({ page, i
     }
 });
 
+// The pill is drawn 40px tall; the icons beside it are 44px. A tap in the 2px above or below
+// the drawing must still open "Where you work", so the pill is as easy to hit as they are.
+test('phone context pill takes a tap across 44px', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'The context pill is the phone header.');
+    await open(page, 'light', '&fixture=billing');
+    const pill = (await page.locator('.cbx-m-pill').boundingBox())!;
+    const x = pill.x + pill.width / 2;
+    const hits = (y: number) => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest('.cbx-m-pill') !== null, [x, y]);
+    const middle = pill.y + pill.height / 2;
+    expect(await hits(middle - 21), 'top of the 44px').toBe(true);
+    expect(await hits(middle + 21), 'bottom of the 44px').toBe(true);
+    expect(await hits(middle - 23), 'above it is the bar').toBe(false);
+    await page.mouse.click(x, middle - 21);
+    await expect(page.getByRole('dialog')).toBeVisible();
+});
+
 // Help's footer in the languages whose labels run longest, on the narrowest phones: each label
 // stays whole inside its own button, with nothing cut off and nothing reaching the other button.
 for (const lang of ['en', 'da', 'de', 'fi'] as const) {
