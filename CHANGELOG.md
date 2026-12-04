@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.5 — 2026-12-04
+
+### Fixed
+
+- **The phone's context pill takes a tap across 44px.** The pill at the top left of the phone shell ("Where you work") is drawn 40px tall beside 44px icons, and only those 40px opened it. It looks the same; the 2px above and below it now open it too.
+
 ## 0.19.4 — 2026-12-04
 
 ### Fixed
