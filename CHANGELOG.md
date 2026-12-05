@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.9 — 2026-12-05
+
+### Fixed
+
+- **A Combobox opened on a touch screen no longer opens the keyboard.** Its search field took focus as the list opened, so on a phone the keyboard covered the options. On `(pointer: coarse)` focus stays on the trigger and the list is tapped; a tap on the search field brings up the keyboard when someone wants to type. On a computer the field still takes focus, so typing filters at once.
+
 ## 0.19.8 — 2026-12-05
 
 ### Fixed

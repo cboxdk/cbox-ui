@@ -86,6 +86,26 @@ describe('Combobox on a phone', () => {
 });
 
 describe('Combobox field and focus', () => {
+    it('leaves its search field alone on touch, so no keyboard covers the list', () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)', addEventListener() {}, removeEventListener() {} }));
+        try {
+            render(<Combobox items={[{ value: 'a', label: 'Alpha' }]} value={null} onChange={() => undefined} ariaLabel="Customer" />);
+            const trigger = screen.getByRole('combobox', { name: 'Customer' });
+            trigger.focus();
+            fireEvent.click(trigger);
+            expect(screen.getByRole('option', { name: 'Alpha' })).toBeTruthy();
+            expect(document.activeElement).toBe(trigger);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('focuses its search field on a computer, so typing filters at once', () => {
+        render(<Combobox items={[{ value: 'a', label: 'Alpha' }]} value={null} onChange={() => undefined} ariaLabel="Customer" />);
+        fireEvent.click(screen.getByRole('combobox', { name: 'Customer' }));
+        expect(document.activeElement).toBe(screen.getByRole('textbox'));
+    });
+
     it('inherits its label, description and validation state from Field', () => {
         const { rerender } = render(<Field label="Customer" required hint="Choose the account" error="Customer is required"><Combobox items={[]} value={null} onChange={() => undefined} /></Field>);
         const trigger = screen.getByRole('combobox', { name: 'Customer (required)' });
