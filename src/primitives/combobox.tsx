@@ -13,6 +13,7 @@ import {
     type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { matches } from '../shell/media';
 import { revealInList } from '../shell/popover';
 import { cn } from '../utils/cn';
 import { useFieldControl } from './field';
@@ -255,10 +256,11 @@ export function Combobox(props: ComboboxProps) {
         setHighlightIndex(navList.findIndex((opt) => opt.disabled !== true));
     }, [navList, open]);
 
-    // Focus the search input as the panel mounts, before paint, so no typed key is lost.
+    // Focus the search input as the panel mounts, before paint, so no typed key is lost. Not on
+    // touch: a focused field opens the keyboard over the list; a tap on the field opens it when wanted.
     useIsoLayoutEffect(() => {
         if (open) {
-            inputRef.current?.focus({ preventScroll: true });
+            if (! matches('(pointer: coarse)')) inputRef.current?.focus({ preventScroll: true });
             return;
         }
         setQuery('');
