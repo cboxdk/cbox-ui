@@ -109,6 +109,7 @@ export function CreateSheet({ onClose }: { onClose: () => void }) {
             size="tall"
             onClose={() => leave('all')}
             onEscape={() => leave('top')}
+            focusKey={stack.length}
             className="cbx-create-sheet"
             back={below !== null ? { label: t('Back to {thing}', { thing: name(below) }), text: name(below), onBack: () => leave('top') } : undefined}
         >

@@ -324,6 +324,17 @@ describe('create sheet (V7)', () => {
         expect(screen.getByRole('dialog', { name: 'New coupon' })).toBeTruthy();
     });
 
+    it('keeps focus in the sheet when Escape from a field steps back, so the next Escape closes it', async () => {
+        const { user } = phone();
+        await user.click(screen.getByRole('button', { name: 'New invoice' }));
+        await user.click(within(screen.getByRole('dialog', { name: 'New invoice' })).getByRole('textbox', { name: 'Due' }));
+        await user.keyboard('{Escape}');
+        const tree = screen.getByRole('dialog', { name: 'Create' });
+        await waitFor(() => expect(tree.contains(document.activeElement)).toBe(true));
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
     it('stacks “New customer” from the invoice, uses it there, and keeps what was typed', async () => {
         const { user } = phone();
         await user.click(screen.getByRole('button', { name: 'New invoice' }));
