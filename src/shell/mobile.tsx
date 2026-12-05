@@ -1,4 +1,4 @@
-import { ArrowUpRight, Bell, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, LayoutGrid, Lock, MoreHorizontal, Plus, Search } from 'lucide-react';
+import { ArrowUpRight, Bell, Check, ChevronDown, ChevronRight, CircleHelp, LayoutGrid, Lock, MoreHorizontal, Plus, Search } from 'lucide-react';
 import { inSentence, useCboxLocalization } from '../context/localization';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from './account-menu';
@@ -13,7 +13,6 @@ import { areaLocked, groupPages, NavPageMarks, navUrl } from './nav-pages';
 import { OptionList } from './option-list';
 import { matchScore } from './palette';
 import { Sheet } from './sheet';
-import { Popover } from './popover';
 import { PageTabs } from '../primitives/page-tabs';
 import { useContextList } from './use-list';
 import type { ContextItem, ContextLevel, NavArea, ShellOption, ShellTheme } from './types';
@@ -45,11 +44,13 @@ function useUnread(): number {
     return useUnreadCount(help, shell.help.unread);
 }
 
-/** The phone's top bar (V6): the context pill, then Help, Search and the page's "+". */
+/**
+ * The phone's top bar (V6): the context pill, then Help, Search and the page's "+". Switch app
+ * is not here: on the phone it lives in More only, so there is one place for it.
+ */
 export function MobileTopBar() {
-    const { shell, t, openContext, toggleHelp, setOverlay, openCreate, canCreate, overlay } = useShell();
+    const { shell, t, openContext, toggleHelp, setOverlay, openCreate, canCreate } = useShell();
     const { locale } = useCboxLocalization();
-    const apps = useRef<HTMLButtonElement>(null);
     const levels = shell.context.levels;
     const organization = levels[0];
     const { top, main } = pillLines(levels);
@@ -79,10 +80,6 @@ export function MobileTopBar() {
             <button type="button" className="cbx-m-icon" onClick={() => setOverlay('palette')} aria-label={t('Search and commands')} aria-haspopup="dialog">
                 <Search size={21} strokeWidth={1.8} aria-hidden />
             </button>
-            <button ref={apps} type="button" className="cbx-m-icon" onClick={() => setOverlay(overlay === 'apps' ? null : 'apps')} aria-label={t('Switch app')} aria-haspopup="dialog" aria-expanded={overlay === 'apps'}>
-                <LayoutGrid size={20} strokeWidth={1.8} aria-hidden />
-            </button>
-            <Popover open={overlay === 'apps'} anchor={apps} placement="bottom-end" label={t('Switch app')} onClose={() => setOverlay(null)}><AppGrid /></Popover>
             {canCreate && (
                 <button type="button" className="cbx-m-icon is-primary" onClick={() => openCreate()} aria-haspopup="dialog" aria-label={createLabel(shell, t, locale)}>
                     <Plus size={22} strokeWidth={2} aria-hidden />
@@ -143,18 +140,13 @@ export function TabBar({ onMore }: { onMore: () => void }) {
     );
 }
 
-type MoreView = { kind: 'root' } | { kind: 'area'; key: string } | { kind: 'account' } | { kind: 'option'; which: 'locale' | 'regionalFormat' | 'timeZone' };
-
-function BackBar({ label, onBack }: { label: string; onBack: () => void }) {
-    return (
-        <div className="cbx-m-bar">
-            <button type="button" className="cbx-m-back" onClick={onBack}>
-                <ChevronLeft size={22} strokeWidth={2} aria-hidden />
-                {label}
-            </button>
-        </div>
-    );
-}
+type MoreView =
+    | { kind: 'root' }
+    | { kind: 'area'; key: string }
+    | { kind: 'account' }
+    | { kind: 'option'; which: 'locale' | 'regionalFormat' | 'timeZone' }
+    | { kind: 'context'; step: ContextStep['step'] }
+    | { kind: 'apps' };
 
 function Row({ children, onClick, href, className, ...rest }: { children: ReactNode; onClick?: () => void; href?: string; className?: string; 'aria-current'?: 'page'; 'aria-haspopup'?: 'dialog'; target?: string; rel?: string }) {
     const { Link } = useShell();
@@ -168,37 +160,59 @@ function Row({ children, onClick, href, className, ...rest }: { children: ReactN
 const Trail = () => <ChevronRight className="cbx-grow-trail" size={16} strokeWidth={1.8} aria-hidden />;
 
 /**
- * More (V6): a full screen with push navigation. Search all pages; the app's areas (each opens
- * its grouped pages); where you work (each level opens the context sheet at that step); Help;
- * Switch app; and the profile last (the account screen). Tapping More again goes back to the top.
+ * More: a temporary sheet over the page, above the tab bar. The page stays where it was under it,
+ * and tapping More again (or the scrim, Escape, a drag down) closes it. Its steps push inside the
+ * same sheet, with Back: an area's grouped pages, where you work (each level's list), Switch app,
+ * the account and its options. There is never a second sheet on top of it.
  */
-export function MoreScreen({ view, setView }: { view: MoreView; setView: (view: MoreView) => void }) {
-    const { t } = useShell();
-    const top = useRef<HTMLElement>(null);
+export function MoreSheet({ view, setView, onClose }: { view: MoreView; setView: (view: MoreView) => void; onClose: () => void }) {
+    const { shell, t } = useShell();
+    const box = useRef<HTMLDivElement>(null);
+    const context = useContextStepView(view.kind === 'context' ? view.step : 'root');
     useEffect(() => {
-        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-            try {
-                window.scrollTo(0, 0);
-            } catch {
-                // happy-dom and old engines
-            }
-        }
-        top.current?.focus({ preventScroll: true });
+        const scroller = box.current?.closest<HTMLElement>('[data-cbx-sheet-scroll]');
+        if (scroller) scroller.scrollTop = 0;
     }, [view]);
+    const toRoot = { label: t('Back'), text: t('More'), onBack: () => setView({ kind: 'root' }) };
+    let title = t('More');
+    let back: { label: string; text?: string; onBack: () => void } | undefined;
     let body: ReactNode;
-    if (view.kind === 'area') body = <MoreArea areaKey={view.key} onBack={() => setView({ kind: 'root' })} />;
-    else if (view.kind === 'account') body = <MoreAccount onBack={() => setView({ kind: 'root' })} onOption={which => setView({ kind: 'option', which })} />;
-    else if (view.kind === 'option') body = <MoreOption which={view.which} onBack={() => setView({ kind: 'account' })} />;
-    else body = <MoreRoot onArea={key => setView({ kind: 'area', key })} onAccount={() => setView({ kind: 'account' })} />;
+    if (view.kind === 'area') {
+        title = shell.nav.areas.find(area => area.key === view.key)?.label ?? title;
+        back = toRoot;
+        body = <MoreArea areaKey={view.key} />;
+    } else if (view.kind === 'account') {
+        title = t('Account');
+        back = toRoot;
+        body = <MoreAccount onOption={which => setView({ kind: 'option', which })} />;
+    } else if (view.kind === 'option') {
+        title = view.which === 'locale' ? t('Language') : view.which === 'regionalFormat' ? t('Regional format') : t('Time zone');
+        back = { label: t('Back'), text: t('Account'), onBack: () => setView({ kind: 'account' }) };
+        body = <MoreOption which={view.which} onDone={() => setView({ kind: 'account' })} />;
+    } else if (view.kind === 'context' && context !== null) {
+        title = context.label;
+        back = toRoot;
+        body = context.body;
+    } else if (view.kind === 'apps') {
+        title = t('Switch app');
+        back = toRoot;
+        body = <AppGrid autoFocus={false} />;
+    } else {
+        body = <MoreRoot onView={setView} />;
+    }
     return (
-        <section id="cbx-more" className="cbx-more" aria-label={t('More')} ref={top} tabIndex={-1}>
-            {body}
-        </section>
+        <Sheet label={title} back={back} onClose={onClose} className="cbx-more-sheet" focusKey={JSON.stringify(view)}>
+            <div id="cbx-more" ref={box} className="cbx-more">
+                {body}
+            </div>
+        </Sheet>
     );
 }
 
-function MoreRoot({ onArea, onAccount }: { onArea: (key: string) => void; onAccount: () => void }) {
-    const { shell, t, icons, Link, setOverlay, openContext, toggleHelp } = useShell();
+function MoreRoot({ onView }: { onView: (view: MoreView) => void }) {
+    const onArea = (key: string) => onView({ kind: 'area', key });
+    const onAccount = () => onView({ kind: 'account' });
+    const { shell, t, icons, Link, setOverlay, toggleHelp } = useShell();
     const [q, setQ] = useState('');
     const unread = useUnread();
     const topic = helpTopicName(shell);
@@ -224,8 +238,6 @@ function MoreRoot({ onArea, onAccount }: { onArea: (key: string) => void; onAcco
 
     return (
         <div className="cbx-more-page">
-            <div className="cbx-m-bar" />
-            <h1 className="cbx-m-big">{t('More')}</h1>
             <label className="cbx-field-search">
                 <Search size={18} strokeWidth={1.8} aria-hidden />
                 <input type="search" value={q} onChange={event => setQ(event.target.value)} placeholder={t('Search all pages')} aria-label={t('Search all pages')} autoComplete="off" />
@@ -284,7 +296,7 @@ function MoreRoot({ onArea, onAccount }: { onArea: (key: string) => void; onAcco
                             );
                         })}
                     </div>
-                    <WhereYouWork onStep={step => openContext(step, true)} />
+                    <WhereYouWork onStep={step => onView({ kind: 'context', step })} />
                     <h2 className="cbx-eyebrow">{t('Help')}</h2>
                     <div className="cbx-group">
                         <Row className="is-tall" onClick={() => toggleHelp(true)} aria-haspopup="dialog">
@@ -306,7 +318,7 @@ function MoreRoot({ onArea, onAccount }: { onArea: (key: string) => void; onAcco
                                 <Trail />
                             </Row>
                         )}
-                        <Row onClick={() => setOverlay('apps-sheet')} aria-haspopup="dialog">
+                        <Row onClick={() => onView({ kind: 'apps' })}>
                             <span className="cbx-tile is-primary" aria-hidden="true"><LayoutGrid size={16} strokeWidth={2} /></span>
                             <span className="cbx-grow-label">{t('Switch app')}</span>
                             <Trail />
@@ -343,7 +355,7 @@ function WhereYouWork({ onStep }: { onStep: (step: ContextStep['step']) => void 
                 {levels.map((level, index) => {
                     const env = level.key === 'environment';
                     return (
-                        <Row key={level.key} onClick={() => onStep(env ? 'environments' : level.key)} aria-haspopup="dialog">
+                        <Row key={level.key} onClick={() => onStep(env ? 'environments' : level.key)}>
                             {index === 0 ? <Chip item={level.current} tone="soft" /> : env ? <span className="cbx-tile is-plain" aria-hidden="true"><ToneSquare tone={level.current.tone} /></span> : <span className="cbx-tile is-plain" aria-hidden="true">{level.current.initials ?? level.current.name.slice(0, 2)}</span>}
                             <span className="cbx-grow-text">
                                 <span className="cbx-grow-sub">{level.label}</span>
@@ -359,15 +371,12 @@ function WhereYouWork({ onStep }: { onStep: (step: ContextStep['step']) => void 
     );
 }
 
-function MoreArea({ areaKey, onBack }: { areaKey: string; onBack: () => void }) {
-    const { shell, t, setOverlay } = useShell();
+function MoreArea({ areaKey }: { areaKey: string }) {
+    const { shell, setOverlay } = useShell();
     const area = shell.nav.areas.find(item => item.key === areaKey);
     if (area === undefined) return null;
     return (
         <div className="cbx-more-page">
-            <BackBar label={t('More')} onBack={onBack} />
-            <h1 className="cbx-m-big">{area.label}</h1>
-            <div className="cbx-m-gap" />
             {groupPages(area.pages ?? []).map((run, index) => (
                 <section key={index} role="group" aria-label={run.group ?? area.label}>
                     {run.group !== undefined && <h2 className="cbx-eyebrow" aria-hidden="true">{run.group}</h2>}
@@ -409,7 +418,7 @@ function zones(): ShellOption[] {
 }
 
 /** The account screen (V6): profile and security, language, format, time zone, theme, switch account, sign out. */
-function MoreAccount({ onBack, onOption }: { onBack: () => void; onOption: (which: 'locale' | 'regionalFormat' | 'timeZone') => void }) {
+function MoreAccount({ onOption }: { onOption: (which: 'locale' | 'regionalFormat' | 'timeZone') => void }) {
     const { shell, t, preferences, setPreference, navigate } = useShell();
     const account = shell.account ?? {};
     const languages = account.languages ?? DEFAULT_LANGUAGES;
@@ -422,9 +431,6 @@ function MoreAccount({ onBack, onOption }: { onBack: () => void; onOption: (whic
     ];
     return (
         <div className="cbx-more-page">
-            <BackBar label={t('More')} onBack={onBack} />
-            <h1 className="cbx-m-big">{t('Account')}</h1>
-            <div className="cbx-m-gap" />
             <div className="cbx-group">
                 <div className="cbx-grow is-tall is-static">
                     <Avatar size={40} />
@@ -480,16 +486,13 @@ function MoreAccount({ onBack, onOption }: { onBack: () => void; onOption: (whic
     );
 }
 
-function MoreOption({ which, onBack }: { which: 'locale' | 'regionalFormat' | 'timeZone'; onBack: () => void }) {
+function MoreOption({ which, onDone }: { which: 'locale' | 'regionalFormat' | 'timeZone'; onDone: () => void }) {
     const { shell, t, preferences, setPreference } = useShell();
     const account = shell.account ?? {};
     const options = which === 'locale' ? (account.languages ?? DEFAULT_LANGUAGES) : which === 'regionalFormat' ? (account.formats ?? DEFAULT_FORMATS) : zones();
     const title = which === 'locale' ? t('Language') : which === 'regionalFormat' ? t('Regional format') : t('Time zone');
     return (
         <div className="cbx-more-page">
-            <BackBar label={t('Account')} onBack={onBack} />
-            <h1 className="cbx-m-big">{title}</h1>
-            <div className="cbx-m-gap" />
             <OptionList
                 label={title}
                 options={options}
@@ -497,7 +500,7 @@ function MoreOption({ which, onBack }: { which: 'locale' | 'regionalFormat' | 't
                 autoFocus={false}
                 onPick={code => {
                     setPreference(which, code);
-                    onBack();
+                    onDone();
                 }}
             />
         </div>
@@ -512,53 +515,67 @@ export function useMoreView(): [MoreView, (view: MoreView) => void] {
 export type { MoreView };
 
 /**
- * The context sheet (V6). Its root lists the organization and project rows (each opens its own
- * list), then the environment quick picks (current, a live one, a test one) and "All N
- * environments", grouped by the app's environment groups. Every list has search; "New …" when
- * the app can create. Opened at a step from More, Back closes it and picking closes it.
+ * One step of the context sheet away from its root: every environment, or one level's list. Its
+ * title and content, so it shows the same in its own sheet (from the pill) and inside More.
+ * `null` for the root.
  */
-export function ContextSheet({ onClose }: { onClose: () => void }) {
-    const { shell, t, switchTo, contextStep } = useShell();
+function useContextStepView(step: ContextStep['step']): { label: string; body: ReactNode } | null {
+    const { shell, t, switchTo } = useShell();
     const { locale } = useCboxLocalization();
-    const [step, setStep] = useState<ContextStep['step']>(contextStep.step);
-    const direct = contextStep.direct;
     const levels = shell.context.levels;
-    const back = () => (direct ? onClose() : setStep('root'));
-
+    if (step === 'root') return null;
     if (step === 'environments') {
         const environment = environmentLevel(levels);
         if (environment !== undefined) {
             const index = levels.indexOf(environment);
             const parent = levels[index - 1];
-            return (
-                <Sheet label={parent !== undefined && index > 0 ? t('{things} in {name}', { things: pluralOf(environment), name: parent.current.name }) : pluralOf(environment)} size="tall" onClose={onClose} back={{ label: t('Back'), onBack: back }}>
-                    <EnvironmentList level={environment} parent={index > 0 ? parent?.current.id : undefined} parentName={index > 0 ? parent?.current.name : undefined} onPick={item => switchTo(parent !== undefined && index > 0 ? { [parent.key]: parent.current.id, [environment.key]: item.id } : { [environment.key]: item.id })} />
-                </Sheet>
-            );
+            return {
+                label: parent !== undefined && index > 0 ? t('{things} in {name}', { things: pluralOf(environment), name: parent.current.name }) : pluralOf(environment),
+                body: <EnvironmentList level={environment} parent={index > 0 ? parent?.current.id : undefined} parentName={index > 0 ? parent?.current.name : undefined} onPick={item => switchTo(parent !== undefined && index > 0 ? { [parent.key]: parent.current.id, [environment.key]: item.id } : { [environment.key]: item.id })} />,
+            };
         }
     }
-
     const level = levels.find(item => item.key === step);
-    if (step !== 'root' && level !== undefined) {
-        const index = levels.indexOf(level);
-        const parent = index > 0 ? levels[index - 1] : undefined;
-        const inner = levels[index + 1];
+    if (level === undefined) return null;
+    const index = levels.indexOf(level);
+    const parent = index > 0 ? levels[index - 1] : undefined;
+    const inner = levels[index + 1];
+    return {
+        label: level.label,
+        body: (
+            <div className="cbx-sheet-level">
+                <LevelPane
+                    level={level}
+                    parent={parent?.current.id}
+                    currentId={level.current.id}
+                    heading={pluralOf(level)}
+                    createLabel={t('New {thing}', { thing: inSentence(level.label, locale) })}
+                    onPick={item => (index === 0 ? switchTo({ [level.key]: item.id }) : void pickKeepingEnvironment(level, inner, item, switchTo))}
+                />
+            </div>
+        ),
+    };
+}
+
+/**
+ * The context sheet (V6). Its root lists the organization and project rows (each opens its own
+ * list), then the environment quick picks (current, a live one, a test one) and "All N
+ * environments", grouped by the app's environment groups. Every list has search; "New …" when
+ * the app can create. Opened straight at a step (the pill of an app with only organizations, the
+ * palette), it has no Back; picking closes it.
+ */
+export function ContextSheet({ onClose }: { onClose: () => void }) {
+    const { t, contextStep } = useShell();
+    const [step, setStep] = useState<ContextStep['step']>(contextStep.step);
+    const direct = contextStep.direct;
+    const view = useContextStepView(step);
+    if (view !== null) {
         return (
-            <Sheet label={level.label} size="tall" onClose={onClose} back={{ label: t('Back'), onBack: back }}>
-                <div className="cbx-sheet-level">
-                    <LevelPane
-                        level={level}
-                        parent={parent?.current.id}
-                        currentId={level.current.id}
-                        heading={pluralOf(level)}
-                        createLabel={t('New {thing}', { thing: inSentence(level.label, locale) })}
-                        onPick={item => (index === 0 ? switchTo({ [level.key]: item.id }) : void pickKeepingEnvironment(level, inner, item, switchTo))}
-                    />
-                </div>
+            <Sheet label={view.label} size="tall" onClose={onClose} back={direct ? undefined : { label: t('Back'), onBack: () => setStep('root') }}>
+                {view.body}
             </Sheet>
         );
     }
-
     return (
         <Sheet label={t('Where you work')} onClose={onClose}>
             <ContextRoot onStep={setStep} />
@@ -682,16 +699,6 @@ export function EnvironmentList({ level, parent, parentName, onPick }: { level: 
                 </div>
             )}
         </div>
-    );
-}
-
-/** Switch app, as a sheet from More. */
-export function AppsSheet({ onClose }: { onClose: () => void }) {
-    const { t } = useShell();
-    return (
-        <Sheet label={t('Switch app')} onClose={onClose}>
-            <AppGrid autoFocus={false} />
-        </Sheet>
     );
 }
 

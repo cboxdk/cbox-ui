@@ -14,7 +14,7 @@ import { HelpColumn, useHelpState, useUnreadCount } from './help';
 import { helpVisible, sharedHelpStore, type HelpStore } from './help-store';
 import { resolveIcon, type ShellIcon } from './icons';
 import { HELP_DOCKED, MOBILE, matches, useMedia } from './media';
-import { AppsSheet, ContextSheet, MobileAreaHead, MobilePage, MobileTopBar, MoreScreen, notLiveEnvironment, TabBar, useMoreView } from './mobile';
+import { ContextSheet, MobileAreaHead, MobilePage, MobileTopBar, MoreSheet, notLiveEnvironment, TabBar, useMoreView } from './mobile';
 import { areaLocked, NavPageList, NavPageMarks, navUrl, shellBanners } from './nav-pages';
 import { CommandPalette } from './palette';
 import { useViewportInsets } from './viewport';
@@ -194,7 +194,9 @@ export function CboxShell({ shell, children, navigate = defaultNavigate, LinkCom
             contextStep,
             openContext: (step = 'root', direct = false) => {
                 if (mobile) {
-                    setContextStep({ step, direct, underMore: overlay === 'more' });
+                    // With only organizations there is nothing to choose between first: the list.
+                    const only = step === 'root' && levels.length === 1 ? levels[0] : undefined;
+                    setContextStep(only !== undefined ? { step: only.key, direct: true } : { step, direct });
                     setOverlay('context-sheet');
                     return;
                 }
@@ -276,37 +278,35 @@ export function CboxShell({ shell, children, navigate = defaultNavigate, LinkCom
     const overlays = (
         <>
             {overlay === 'palette' && <CommandPalette onClose={() => setOverlay(null)} />}
-            {overlay === 'context-sheet' && <ContextSheet key={`${contextStep.step}:${String(contextStep.direct)}`} onClose={() => setOverlay(contextStep.underMore === true ? 'more' : null)} />}
-            {overlay === 'apps-sheet' && <AppsSheet onClose={() => setOverlay('more')} />}
+            {overlay === 'context-sheet' && <ContextSheet key={`${contextStep.step}:${String(contextStep.direct)}`} onClose={() => setOverlay(null)} />}
+            {mobile && overlay === 'more' && <MoreSheet view={moreView} setView={setMoreView} onClose={() => setOverlay(null)} />}
             {overlay === 'create' && <CreateSheet key={createKey ?? 'tree'} onClose={() => setOverlay(null)} />}
         </>
     );
 
     // Keep the page's ancestors stable across rotation, split view and window resizing.
-    const moreOpen = mobile && (overlay === 'more' || overlay === 'apps-sheet' || (overlay === 'context-sheet' && contextStep.underMore === true));
     return (
         <ShellContext.Provider value={api}>
             <div className={`cbx-shell${mobile ? ' is-mobile' : ''}`} data-help-open={helpOpen}>
                 {skip}
                 {!mobile && <Rail brandAssetBase={brandAssetBase} />}
                 <div className="cbx-shell-column">
-                    {mobile ? <header className="cbx-m-chrome" hidden={moreOpen}><MobileTopBar /><MobileAreaHead /></header> : <Header />}
+                    {mobile ? <header className="cbx-m-chrome"><MobileTopBar /><MobileAreaHead /></header> : <Header />}
                     {envBanner !== null && (
                         <div className={`cbx-banner cbx-banner-env cbx-env-${envBanner.tone ?? 'neutral'}`} role="status">
                             <ToneSquare tone={envBanner.tone} />
                             <span className="cbx-banner-text">{t('{environment}. Not production, nothing here touches live customers.', { environment: envBanner.name })}</span>
                         </div>
                     )}
-                    <div hidden={moreOpen}>{strips}</div>
+                    <div>{strips}</div>
                     <div className="cbx-shell-body">
                         {!mobile && <Subnav />}
                         <main id={mainId} tabIndex={-1} className="cbx-shell-main canvas-gradient">
-                            {moreOpen && <MoreScreen view={moreView} setView={setMoreView} />}
-                            <MobilePage hidden={moreOpen}>{children}</MobilePage>
+                            <MobilePage hidden={false}>{children}</MobilePage>
                         </main>
                     </div>
                 </div>
-                {mobile && <TabBar onMore={() => { setMoreView({ kind: 'root' }); setOverlay('more'); }} />}
+                {mobile && <TabBar onMore={() => { setMoreView({ kind: 'root' }); setOverlay(overlay === 'more' ? null : 'more'); }} />}
                 <HelpColumn docked={!mobile && docked} mobile={mobile} />
                 {overlays}
             </div>

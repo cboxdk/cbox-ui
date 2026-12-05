@@ -485,10 +485,12 @@ body:has(> [data-cbx-dialog-layer]) :is(.cbx-help.is-overlay, .cbx-overlay:has(>
 .cbx-tab.is-on { color: var(--primary); font-weight: 600; }
 :is(.dark, [data-theme='dark']) .cbx-tab.is-on { color: oklch(0.78 0.13 258); }
 
-/* More */
+/* More: a sheet that ends above the tab bar, so More stays tappable and closes it again. */
+.cbx-sheet-backdrop:has(> .cbx-more-sheet) { bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 49; }
+.cbx-sheet-bottom.cbx-more-sheet { max-height: calc(var(--cbx-vvh, 100dvh) - 66px - env(safe-area-inset-bottom) - 56px); }
 .cbx-more { outline: none; }
 .cbx-more-page { display: flex; flex-direction: column; padding-bottom: 8px; }
-.cbx-more-page > :not(.cbx-m-bar):not(.cbx-m-big):not(.cbx-m-gap) { margin-left: 16px; margin-right: 16px; }
+.cbx-more-page { padding-top: 2px; }
 .cbx-more-page > .cbx-pane { padding: 0; }
 .cbx-more-page > .cbx-pane .cbx-list { max-height: none; margin: 0; }
 

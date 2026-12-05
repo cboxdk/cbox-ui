@@ -17,7 +17,6 @@ export type ShellOverlay =
     | 'palette'
     | 'more'
     | 'context-sheet'
-    | 'apps-sheet'
     | 'create'
     | null;
 
@@ -25,7 +24,7 @@ export type ShellOverlay =
  * Where the phone's context sheet opens: its root, a level's list (by key), or every environment.
  * `direct`: opened at that step from More or the palette, so Back closes the sheet.
  */
-export type ContextStep = { step: 'root' | 'environments' | (string & {}); direct: boolean; underMore?: boolean };
+export type ContextStep = { step: 'root' | 'environments' | (string & {}); direct: boolean };
 
 /** The app's own records search, for the palette's Records group. */
 export type ShellRecordSearch = (query: string, signal: AbortSignal) => Promise<PaletteRecord[]>;
