@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.8 — 2026-12-05
+
+### Fixed
+
+- **Help opened from a sheet works beside it, not behind it.** Opening Help while a `Sheet` was open (a page's "Ask Cbox" button in a form) put it under the sheet's scrim, and the sheet made it inert, so the answer could not be read or typed into.
+  - From 1280px docked Help keeps its column: the sheet and its scrim end where Help begins, so the form and the answer are side by side.
+  - Below 1280px and on a phone, Help lies over the sheet; closing it returns to the sheet.
+  - Help is no longer made inert by an open sheet, and focus may move into it.
+- **A question asked from a page gives the Help overlay focus.** Focus stayed on the button behind the overlay.
+
 ## 0.19.7 — 2026-12-05
 
 ### Fixed
