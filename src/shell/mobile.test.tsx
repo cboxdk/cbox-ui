@@ -19,16 +19,20 @@ function phone(options: Parameters<typeof renderShell>[0] = {}) {
     return renderShell({ shell: makeBillingShell(), environment: PHONE, renderCreate: renderBillingCreate, ...options });
 }
 
+/** The More sheet, whatever step it shows (its dialog is named after the step). */
+const moreSheet = () => document.querySelector<HTMLElement>('.cbx-more-sheet')!;
+const moreTab = () => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'More' });
+
 function headings(container: HTMLElement): string[] {
     return Array.from(container.querySelectorAll('.cbx-eyebrow')).map(node => node.textContent ?? '');
 }
 
 describe('phone top bar (V6)', () => {
-    it('shows the context pill, Help, Search and the page’s “+”, in that order', () => {
+    it('shows the context pill, Help, Search and the page’s “+”, in that order, and no Switch app', () => {
         phone();
         const bar = document.querySelector('.cbx-m-bar')!;
         const labels = Array.from(bar.querySelectorAll('button')).map(button => button.getAttribute('aria-label'));
-        expect(labels).toEqual(['Where you work: Cbox, Cbox, Production', 'Help with Invoices', 'Search and commands', 'Switch app', 'New invoice']);
+        expect(labels).toEqual(['Where you work: Cbox, Cbox, Production', 'Help with Invoices', 'Search and commands', 'New invoice']);
         expect(bar.querySelector('.cbx-m-pill-top')!.textContent).toBe('Cbox · Cbox');
         expect(bar.querySelector('.cbx-m-pill-main')!.textContent).toBe('Production');
         expect(bar.querySelector('.cbx-m-pill-main .cbx-tone-production')).not.toBeNull();
@@ -114,22 +118,37 @@ describe('phone tab bar (V6)', () => {
     });
 });
 
-describe('More (V6)', () => {
-    it('lists the app’s areas, where you work, Help, Switch app and the profile last', async () => {
+describe('More', () => {
+    it('lists the app’s areas, where you work, Help, Switch app and the profile last, over the page', async () => {
         const { user } = phone();
-        await user.click(screen.getByRole('button', { name: 'More' }));
-        const more = screen.getByRole('region', { name: 'More' });
+        await user.click(moreTab());
+        const more = screen.getByRole('dialog', { name: 'More' });
+        expect(more).toBe(moreSheet());
         expect(headings(more)).toEqual(['Billing', 'Where you work', 'Help']);
         const rows = Array.from(more.querySelectorAll('.cbx-grow')).map(row => row.textContent);
         expect(rows.at(-2)).toBe('Switch app');
         expect(rows.at(-1)).toContain('Sylvester Damgaard');
         expect(within(more).getByRole('button', { name: /Help with Invoices.*1 new/ })).toBeTruthy();
-        expect((document.querySelector('.cbx-m-page') as HTMLElement).hidden).toBe(true);
+        // The page stays where it was under the sheet.
+        expect((document.querySelector('.cbx-m-page') as HTMLElement).hidden).toBe(false);
+        expect(moreTab().getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('closes when More is tapped again, back to the page as it was', async () => {
+        const { user } = phone();
+        await user.click(moreTab());
+        await user.click(screen.getByRole('button', { name: /^Developers/ }));
+        await user.click(moreTab());
+        expect(document.querySelector('.cbx-more-sheet')).toBeNull();
+        expect(moreTab().getAttribute('aria-expanded')).toBe('false');
+        expect(scrollLockCount()).toBe(0);
+        await user.click(moreTab());
+        expect(screen.getByRole('dialog', { name: 'More' })).toBeTruthy();
     });
 
     it('searches every page', async () => {
         const { user } = phone();
-        await user.click(screen.getByRole('button', { name: 'More' }));
+        await user.click(moreTab());
         await user.type(screen.getByRole('searchbox', { name: 'Search all pages' }), 'web');
         const hits = screen.getByRole('group', { name: 'Pages' });
         expect(within(hits).getByRole('link', { name: /Webhooks/ }).getAttribute('href')).toBe('/b/developers/webhooks');
@@ -138,33 +157,34 @@ describe('More (V6)', () => {
         expect(screen.getByText('No page matches. Search finds records too.')).toBeTruthy();
     });
 
-    it('pushes an area’s grouped pages, and More again goes back to the top', async () => {
+    it('pushes an area’s grouped pages in the same sheet, and Back returns to its top', async () => {
         const { user } = phone();
-        await user.click(screen.getByRole('button', { name: 'More' }));
+        await user.click(moreTab());
         await user.click(screen.getByRole('button', { name: /^Developers/ }));
-        const more = screen.getByRole('region', { name: 'More' });
-        expect(within(more).getByRole('heading', { name: 'Developers' })).toBeTruthy();
+        const more = screen.getByRole('dialog', { name: 'Developers' });
         expect(within(more).getAllByRole('group').map(group => group.getAttribute('aria-label'))).toEqual(['API', 'Environments', 'Data']);
-        await user.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'More' }));
-        expect(within(screen.getByRole('region', { name: 'More' })).getByRole('heading', { name: 'More' })).toBeTruthy();
+        await user.click(within(more).getByRole('button', { name: 'Back' }));
+        expect(screen.getByRole('dialog', { name: 'More' })).toBe(moreSheet());
+        expect(screen.getAllByRole('dialog')).toHaveLength(1);
     });
 
-    it('opens the context sheet at a level from “Where you work”, and Back closes it', async () => {
+    it('opens a level’s list from “Where you work” inside More, and Back returns to More', async () => {
         const { user } = phone();
-        await user.click(screen.getByRole('button', { name: 'More' }));
+        await user.click(moreTab());
         await user.click(screen.getByRole('button', { name: /Organization Cbox/ }));
         const sheet = screen.getByRole('dialog', { name: 'Organization' });
+        expect(sheet).toBe(moreSheet());
         expect(await within(sheet).findByRole('option', { name: /Sheila’s MixBix/ })).toBeTruthy();
         await user.click(within(sheet).getByRole('button', { name: 'Back' }));
-        expect(screen.queryByRole('dialog')).toBeNull();
-        expect(screen.getByRole('region', { name: 'More' })).toBeTruthy();
+        expect(screen.getAllByRole('dialog')).toHaveLength(1);
+        expect(screen.getByRole('dialog', { name: 'More' })).toBeTruthy();
     });
 
     it('has the account screen: profile, language, format, time zone, theme, switch account, sign out', async () => {
         const { user, preference, navigate } = phone();
-        await user.click(screen.getByRole('button', { name: 'More' }));
+        await user.click(moreTab());
         await user.click(screen.getByRole('button', { name: /Sylvester Damgaard/ }));
-        const more = screen.getByRole('region', { name: 'More' });
+        const more = screen.getByRole('dialog', { name: 'Account' });
         expect(within(more).getByRole('link', { name: 'Profile and security' })).toBeTruthy();
         expect(within(more).getByRole('button', { name: /Language/ })).toBeTruthy();
         expect(within(more).getByRole('button', { name: /Regional format/ })).toBeTruthy();
@@ -181,6 +201,18 @@ describe('More (V6)', () => {
 });
 
 describe('context sheet (V6)', () => {
+    it('goes straight to the organization list when the app has only organizations', async () => {
+        const shell = makeBillingShell();
+        shell.context.levels = shell.context.levels.slice(0, 1);
+        const { user } = phone({ shell });
+        await user.click(screen.getByRole('button', { name: /^Where you work/ }));
+        const sheet = screen.getByRole('dialog', { name: 'Organization' });
+        expect(await within(sheet).findByRole('option', { name: /Sheila’s MixBix/ })).toBeTruthy();
+        expect(within(sheet).queryByRole('button', { name: 'Back' })).toBeNull();
+        expect(screen.queryByRole('dialog', { name: 'Where you work' })).toBeNull();
+    });
+
+
     it('offers organization and project, then the environment quick picks and “All N environments”', async () => {
         const { user } = phone();
         await user.click(screen.getByRole('button', { name: /Where you work/ }));
@@ -373,13 +405,15 @@ describe('desktop keeps its layout (V6 shared parts)', () => {
 describe('phone feel: the page holds still under a sheet', () => {
     const locked = () => document.documentElement.hasAttribute('data-cbx-scroll-locked');
 
-    it('locks while Switch app is open over More, and lets go when it closes', async () => {
+    it('locks while More is open, with Switch app as one of its steps, and lets go when it closes', async () => {
         const { user } = phone();
-        await user.click(screen.getByRole('button', { name: 'More' }));
         expect(locked()).toBe(false);
-        await user.click(screen.getByRole('button', { name: 'Switch app' }));
-        const sheet = screen.getByRole('dialog', { name: 'Switch app' });
+        await user.click(moreTab());
         expect(locked()).toBe(true);
+        await user.click(within(moreSheet()).getByRole('button', { name: 'Switch app' }));
+        const sheet = screen.getByRole('dialog', { name: 'Switch app' });
+        expect(sheet).toBe(moreSheet());
+        expect(scrollLockCount()).toBe(1);
         expect(sheet.querySelector('.cbx-sheet-handle.cbx-sheet-grab')).not.toBeNull();
         expect(sheet.querySelector('.cbx-sheet-head.cbx-sheet-grab')).not.toBeNull();
         expect(sheet.querySelector('[data-cbx-sheet-scroll]')?.className).toContain('cbx-sheet-body');

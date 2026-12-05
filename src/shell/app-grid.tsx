@@ -54,7 +54,7 @@ export type ShellCatalogState =
     | { status: 'unavailable' };
 
 /**
- * The catalog answer, with the shell's additions (§9.3): `in_organization` (default true),
+ * The catalog answer, with the shell's additions (§9.3): `in_organization` (or `enabled`, default true),
  * `admission_url` for apps the organization does not have, `purpose` (falls back to
  * `description`) and `hue`. Only http(s) links are kept.
  */
@@ -67,7 +67,9 @@ export function parseShellCatalog(ok: boolean, body: unknown, here?: { origin: s
         if (typeof entry !== 'object' || entry === null) continue;
         const app = entry as Record<string, unknown>;
         if (typeof app.key !== 'string' || typeof app.name !== 'string') continue;
-        const inOrganization = app.in_organization !== false;
+        // `in_organization` (the shell's name) or `enabled`/`available` (laravel-id-client and the
+        // /v1 catalog): false is an app the organization does not have yet.
+        const inOrganization = app.in_organization !== false && app.enabled !== false && app.available !== false;
         const launch = typeof app.launch_url === 'string' && /^https?:\/\//i.test(app.launch_url) ? app.launch_url : null;
         const admission = typeof app.admission_url === 'string' && /^https?:\/\//i.test(app.admission_url) ? app.admission_url : null;
         const url = inOrganization ? launch : admission ?? launch;

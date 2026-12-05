@@ -171,7 +171,7 @@ for (const theme of ['light', 'dark'] as const) {
             test('more', async ({ page }) => {
                 await open(page, theme);
                 await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click();
-                await expect(page.getByRole('heading', { name: 'More' })).toBeVisible();
+                await expect(page.getByRole('dialog', { name: 'More' })).toBeVisible();
                 await settle(page);
                 await expect(page).toHaveScreenshot(`${theme}-more.png`);
             });
@@ -179,7 +179,7 @@ for (const theme of ['light', 'dark'] as const) {
             test('more with a locked area and grouped settings', async ({ page }) => {
                 await open(page, theme, '&nav=settings&locked=1');
                 await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click();
-                await page.getByRole('button', { name: /^Settings/ }).click();
+                await page.locator('.cbx-more-sheet').getByRole('button', { name: /^Settings/ }).click();
                 await expect(page.getByRole('link', { name: 'Single sign-on (locked)' })).toBeVisible();
                 await settle(page);
                 await expect(page).toHaveScreenshot(`${theme}-more-settings.png`);
@@ -188,7 +188,7 @@ for (const theme of ['light', 'dark'] as const) {
             test('app switcher', async ({ page }) => {
                 await open(page, theme);
                 await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click();
-                await page.getByRole('button', { name: 'Switch app' }).click();
+                await page.locator('.cbx-more-sheet').getByRole('button', { name: 'Switch app' }).click();
                 await expect(page.getByRole('region', { name: 'More from Cbox' })).toBeVisible();
                 await settle(page);
                 await expect(page).toHaveScreenshot(`${theme}-app-switcher.png`);
@@ -202,9 +202,9 @@ for (const theme of ['light', 'dark'] as const) {
             const states: Array<{ name: string; query?: string; mobile?: boolean; act: (page: Page) => Promise<void> }> = [
                 { name: 'area', act: async page => { await expect(page.getByText('INV-2026-0142')).toBeVisible(); } },
                 { name: 'area-not-live', query: '&env=env_sandbox', mobile: true, act: async page => { await expect(page.getByRole('status')).toContainText('Not production'); } },
-                { name: 'more-root', mobile: true, act: async page => { await more(page); await page.evaluate(() => window.scrollTo(0, 10000)); await expect(page.getByRole('button', { name: /Sylvester Damgaard/ })).toBeInViewport(); } },
-                { name: 'more-area', mobile: true, act: async page => { await more(page); await page.getByRole('button', { name: /^Developers/ }).click(); await expect(page.getByRole('heading', { name: 'Developers' })).toBeVisible(); } },
-                { name: 'account', mobile: true, act: async page => { await more(page); await page.getByRole('button', { name: /Sylvester Damgaard/ }).click(); await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible(); } },
+                { name: 'more-root', mobile: true, act: async page => { await more(page); await page.locator('.cbx-more-sheet [data-cbx-sheet-scroll]').evaluate(element => { element.scrollTop = 10000; }); await expect(page.getByRole('button', { name: /Sylvester Damgaard/ })).toBeInViewport(); } },
+                { name: 'more-area', mobile: true, act: async page => { await more(page); await page.getByRole('button', { name: /^Developers/ }).click(); await expect(page.getByRole('dialog', { name: 'Developers' })).toBeVisible(); } },
+                { name: 'account', mobile: true, act: async page => { await more(page); await page.getByRole('button', { name: /Sylvester Damgaard/ }).click(); await expect(page.getByRole('dialog', { name: 'Account' })).toBeVisible(); } },
                 { name: 'context-root', mobile: true, act: async page => { await page.getByRole('button', { name: /Where you work/ }).click(); await expect(page.getByRole('button', { name: 'All 7 environments' })).toBeVisible(); } },
                 { name: 'environments', mobile: true, act: async page => { await page.getByRole('button', { name: /Where you work/ }).click(); await page.getByRole('button', { name: 'All 7 environments' }).click(); await expect(page.getByText('Dev · sylvester')).toBeVisible(); } },
                 { name: 'help-sheet', mobile: true, act: async page => { await page.getByRole('button', { name: /^Help with Invoices/ }).click(); await expect(page.getByText('How dunning retries work')).toBeVisible(); await expect(page.getByText('Dunning on Hubhus ApS')).toBeVisible(); } },

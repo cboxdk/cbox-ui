@@ -79,7 +79,7 @@ describe('rail lock', () => {
     it('shows the lock on the area in the phone’s More too', async () => {
         const { user } = renderShell({ shell: lockedShell(allLocked), environment: { width: 390, pointer: 'coarse' } });
         await user.click(screen.getByRole('button', { name: 'More' }));
-        const more = screen.getByRole('region', { name: 'More' });
+        const more = screen.getByRole('dialog', { name: 'More' });
         expect(within(more).getByRole('button', { name: /Analytics \(locked\)/ })).toBeTruthy();
     });
 });
@@ -114,8 +114,8 @@ describe('nav pages: locked, counts and groups', () => {
     it('renders the same marks and groups in the phone’s More', async () => {
         const { user } = renderShell({ shell: settingsShell(PAGES, 'settings.general'), environment: { width: 390, pointer: 'coarse' } });
         await user.click(screen.getByRole('button', { name: 'More' }));
-        await user.click(screen.getByRole('button', { name: /^Settings/ }));
-        const sheet = screen.getByRole('region', { name: 'More' });
+        await user.click(within(document.querySelector<HTMLElement>('.cbx-more-sheet')!).getByRole('button', { name: /^Settings/ }));
+        const sheet = screen.getByRole('dialog', { name: 'Settings' });
         expect(within(sheet).getByRole('link', { name: 'Single sign-on (locked)' }).getAttribute('href')).toBe('/orgs/cbox/upgrade?feature=sso');
         expect(within(sheet).getByRole('link', { name: 'Members 4' })).toBeTruthy();
         expect(within(sheet).getByRole('group', { name: 'Project' })).toBeTruthy();

@@ -221,6 +221,13 @@ describe('app switcher (§9)', () => {
     it('reads purpose, hue and admission from the catalog', () => {
         const state = parseShellCatalog(true, { apps: [{ key: 'x', name: 'X', launch_url: 'https://x.test', description: 'Fallback', hue: 400 }, { key: 'y', name: 'Y', in_organization: false, admission_url: 'javascript:alert(1)' }] });
         expect(state).toEqual({ status: 'ready', apps: [expect.objectContaining({ key: 'x', purpose: 'Fallback', hue: 40, inOrganization: true })] });
+        // laravel-id-client's ?include=available sends an app the organization lacks as enabled:false, no launch_url.
+        const lacking = parseShellCatalog(true, { apps: [{ key: 'brain', name: 'Brain', launch_url: 'https://brain.test/launch', enabled: true }, { key: 'tax', name: 'Tax', launch_url: null, admission_url: 'https://tax.test/signup', enabled: false }, { key: 'work', name: 'Work', launch_url: 'https://work.test', admission_url: 'https://work.test/join', available: false }] });
+        expect(lacking).toEqual({ status: 'ready', apps: [
+            expect.objectContaining({ key: 'brain', inOrganization: true, url: 'https://brain.test/launch' }),
+            expect.objectContaining({ key: 'tax', inOrganization: false, url: 'https://tax.test/signup' }),
+            expect.objectContaining({ key: 'work', inOrganization: false, url: 'https://work.test/join' }),
+        ] });
         expect(hueFor('billing')).toBe(145);
         expect(hueFor('unknown')).toBe(hueFor('unknown'));
     });

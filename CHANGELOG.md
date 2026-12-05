@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.0 — 2026-12-06
+
+### Changed
+
+- **The phone has one Switch app, in More.** The grid icon in the phone's top bar opened the desktop popover, which ran off the right edge. It is gone; Switch app is a step inside More. The desktop header keeps its Switch app button, the one place there.
+- **More is a temporary sheet over the page, and More closes it again.** It used to replace the page, so tapping More could not take you back. Now the page stays where it was under the sheet, and More, the scrim, Escape or a drag down closes it. An area's pages, where you work (each level's list), Switch app, the account and its options open as steps inside the same sheet, with Back, so there is never a second sheet on top of it. `MoreScreen` and `AppsSheet` are replaced by `MoreSheet`; the `apps-sheet` overlay and `ContextStep.underMore` are gone.
+- **The organization pill opens the organization list straight away in an app with only organizations** (Brain). It opened “Where you work” with one row to tap again. Apps with projects or environments keep that step, for its environment quick picks.
+
+### Fixed
+
+- **Switch app shows “More from Cbox” for the apps the organization does not have.** laravel-id-client sends those as `enabled: false` with no `launch_url`, but the switcher read only `in_organization`, took them for the organization's own apps, found no link and dropped them. `enabled: false` and `available: false` now mean not in the organization, and the tile goes to the app's `admission_url`.
+
 ## 0.19.10 — 2026-12-05
 
 ### Fixed

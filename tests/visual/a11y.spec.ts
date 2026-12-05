@@ -34,7 +34,7 @@ for (const theme of ['light', 'dark'] as const) {
             await page.getByRole('link', { name: 'Skip to content' }).blur();
             if (isMobile) {
                 await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click();
-                await page.getByRole('button', { name: /^Settings/ }).click();
+                await page.locator('.cbx-more-sheet').getByRole('button', { name: /^Settings/ }).click();
             }
             await expect(page.getByRole('link', { name: 'Single sign-on (locked)' })).toBeVisible();
             await audit(page);
@@ -126,7 +126,7 @@ for (const theme of ['light', 'dark'] as const) {
                 await audit(page);
                 await page.getByRole('button', { name: /^Developers/ }).click();
                 await audit(page);
-                await more(page);
+                await page.locator('.cbx-more-sheet').getByRole('button', { name: 'Back' }).click();
                 await page.getByRole('button', { name: /Sylvester Damgaard/ }).click();
                 await audit(page);
             });
