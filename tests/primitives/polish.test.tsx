@@ -11,6 +11,7 @@ import { TagInput, type TagInputProps } from '../../src/primitives/tag-input';
 import { Combobox } from '../../src/primitives/combobox';
 import { Field } from '../../src/primitives/field';
 import { SectionHeader } from '../../src/primitives/data-panel';
+import { KeyValue } from '../../src/primitives/key-value';
 import { StatTile } from '../../src/primitives/stat-tile';
 import { StatusPill } from '../../src/primitives/status-pill';
 
@@ -27,6 +28,27 @@ describe('contrast (tokens checked in tests/tokens/contrast.test.ts)', () => {
         const caption = screen.getByText('EUR, this month');
         expect(caption.className).toContain('text-muted-foreground');
         expect(caption.className).not.toContain('text-muted-foreground/');
+    });
+});
+
+describe('KeyValue', () => {
+    it('wraps prose between words and lets only a mono value break anywhere', () => {
+        render(
+            <dl>
+                <KeyValue label="Workflow" mono={false}>Copenhagen warehouse</KeyValue>
+                <KeyValue label="Id">flw_oE3iK68pYHVjWSjvPzKHoA</KeyValue>
+            </dl>,
+        );
+        const prose = screen.getByText('Copenhagen warehouse');
+        const mono = screen.getByText('flw_oE3iK68pYHVjWSjvPzKHoA');
+        expect(prose.className).not.toContain('break-all');
+        expect(prose.className).toContain('break-words');
+        expect(mono.className).toContain('break-all');
+    });
+
+    it('puts the label above the value on a phone', () => {
+        render(<KeyValue label="Status">On</KeyValue>);
+        expect(screen.getByText('Status').parentElement?.className).toContain('max-[560px]:grid-cols-1');
     });
 });
 
