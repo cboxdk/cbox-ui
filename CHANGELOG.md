@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.1 — 2026-12-06
+
+### Changed
+
+- **On a tablet the section list starts folded.** Below 1024px, until the person chooses, the subnav starts as its strip, so beside the rail the page keeps about 730px at 820px wide instead of about 520px. One click or ⌘. opens it, and that choice wins.
+
 ## 0.20.0 — 2026-12-06
 
 ### Changed
