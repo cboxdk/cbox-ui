@@ -108,7 +108,7 @@ export function MobileAreaHead() {
             )}
             {area !== undefined && pages.length > 1 ? (
                 <div className="cbx-m-section-nav">
-                    <PageTabs items={pages.map(page => ({ href: navUrl(page), label: `${area.label} · ${page.label}`, badge: page.locked ? <NavPageMarks page={page} /> : undefined }))} currentPath={navUrl(pages.find(page => page.key === shell.nav.activePage) ?? pages[0]!)} LinkComponent={props => <Link href={props.href} className={props.className} aria-current={props['aria-current']}>{props.children}</Link>} />
+                    <PageTabs className="border-0 bg-transparent [&_.cbx-page-tabs-mobile]:p-0" items={pages.map(page => ({ href: navUrl(page), label: page.label === area.label ? page.label : `${area.label} · ${page.label}`, badge: page.locked ? <NavPageMarks page={page} /> : undefined }))} currentPath={navUrl(pages.find(page => page.key === shell.nav.activePage) ?? pages[0]!)} LinkComponent={props => <Link href={props.href} className={props.className} aria-current={props['aria-current']}>{props.children}</Link>} />
                 </div>
             ) : (
                 <div className="cbx-m-chips-gap" />

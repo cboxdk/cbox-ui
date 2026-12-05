@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.10 — 2026-12-05
+
+### Fixed
+
+- **A StatTile two across on a phone keeps its label and caption readable.** The icon sat beside the value, so in a tile about 170px wide the label and caption wrapped word by word over three or four lines. Below 13rem the icon now goes above the value and the text gets the tile's whole width; wider tiles look as before.
+- **The phone shell's page picker has one border, and says a page's name once.** The picker sat in a bordered card around its own bordered button, and a page named like its area read "Orders · Orders". The card chrome is gone in the phone shell, and the area name is left out when it equals the page's.
+
 ## 0.19.9 — 2026-12-05
 
 ### Fixed
