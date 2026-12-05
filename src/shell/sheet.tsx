@@ -23,6 +23,7 @@ export function Sheet({
     size,
     className,
     bodyClassName,
+    focusKey,
 }: {
     /** The dialog's accessible name. */
     label: string;
@@ -34,6 +35,11 @@ export function Sheet({
     children: ReactNode;
     /** The visible title. Default `label`. */
     title?: ReactNode;
+    /**
+     * Changes when the content swaps (a stack's top task). If the focused element went with the old
+     * content, the panel takes focus again, so Escape and Tab keep working.
+     */
+    focusKey?: string | number;
     back?: { label: string; onBack: () => void; text?: string };
     /** `tall` is 90% of the screen, `full` 94% (the palette); default fits its content up to 88%. */
     size?: 'tall' | 'full';
@@ -53,6 +59,15 @@ export function Sheet({
             if (restore instanceof HTMLElement && restore.isConnected) restore.focus({ preventScroll: true });
         };
     }, []);
+    useEffect(() => {
+        if (focusKey === undefined) return;
+        // After the swap and after any focus the swap itself hands back (a stacked form's opener).
+        const frame = requestAnimationFrame(() => {
+            const root = panel.current;
+            if (root !== null && !root.contains(document.activeElement)) root.focus({ preventScroll: true });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [focusKey]);
     return (
         <div ref={scrim} className="cbx-overlay cbx-sheet-backdrop" {...scrimHandlers(onClose)}>
             <div
