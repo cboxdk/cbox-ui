@@ -13,7 +13,7 @@ import { currentLocation, defaultNavigate, switchBody } from './data';
 import { HelpColumn, useHelpState, useUnreadCount } from './help';
 import { helpVisible, sharedHelpStore, type HelpStore } from './help-store';
 import { resolveIcon, type ShellIcon } from './icons';
-import { HELP_DOCKED, MOBILE, matches, useMedia } from './media';
+import { HELP_DOCKED, MOBILE, NARROW_SHELL, matches, useMedia } from './media';
 import { ContextSheet, MobileAreaHead, MobilePage, MobileTopBar, MoreSheet, notLiveEnvironment, TabBar, useMoreView } from './mobile';
 import { areaLocked, NavPageList, NavPageMarks, navUrl, shellBanners } from './nav-pages';
 import { CommandPalette } from './palette';
@@ -227,7 +227,7 @@ export function CboxShell({ shell, children, navigate = defaultNavigate, LinkCom
                 setOverlay(current => (current === 'palette' ? null : 'palette'));
             } else if (event.key === '.') {
                 event.preventDefault();
-                setPreference('subnavCollapsed', !(preferencesRef.current.subnavCollapsed ?? false));
+                setPreference('subnavCollapsed', !(preferencesRef.current.subnavCollapsed ?? matches(NARROW_SHELL)));
             }
         };
         window.addEventListener('keydown', keydown);
@@ -412,10 +412,12 @@ function Rail({ brandAssetBase }: { brandAssetBase: string }) {
 
 function Subnav() {
     const { shell, t, Link, preferences, setPreference } = useShell();
+    // Unless the person chose, a tablet starts with the subnav folded: beside the rail it would leave the page about 520px.
+    const narrow = useMedia(NARROW_SHELL);
     const area = shell.nav.areas.find(item => item.key === shell.nav.activeArea);
     const pages = area?.pages ?? [];
     if (area === undefined || pages.length < 2) return null;
-    const collapsed = preferences.subnavCollapsed ?? false;
+    const collapsed = preferences.subnavCollapsed ?? narrow;
     if (collapsed) {
         return (
             <aside className="cbx-subnav" data-collapsed="true" aria-label={area.label}>

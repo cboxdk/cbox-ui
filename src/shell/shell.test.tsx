@@ -302,6 +302,18 @@ describe('rail and subnav (§4.1, §4.2)', () => {
         expect(preference).toHaveBeenCalledWith('subnavCollapsed', true);
         expect(screen.getByRole('button', { name: 'Expand Deploy' })).toBeTruthy();
     });
+
+    it('starts the subnav folded on a tablet unless the person chose, and opens it with one click', async () => {
+        const { user, preference } = renderShell({ environment: { width: 1023 } });
+        expect(screen.queryByRole('navigation', { name: 'Deploy' })).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Expand Deploy' }));
+        expect(preference).toHaveBeenCalledWith('subnavCollapsed', false);
+        expect(screen.getByRole('navigation', { name: 'Deploy' })).toBeTruthy();
+
+        reset();
+        renderShell({ environment: { width: 1024 } });
+        expect(screen.getByRole('navigation', { name: 'Deploy' })).toBeTruthy();
+    });
 });
 
 describe('page header ? (§7.1)', () => {

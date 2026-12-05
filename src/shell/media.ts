@@ -4,6 +4,8 @@ import { useSyncExternalStore } from 'react';
 export const DESKTOP_POINTER = '(hover: hover) and (pointer: fine)';
 /** Help docks beside the page from here; below it is a full-screen overlay (§4.4). */
 export const HELP_DOCKED = '(min-width: 1280px)';
+/** A tablet or a narrow window: the subnav starts folded to its strip, so the page keeps its width. */
+export const NARROW_SHELL = '(max-width: 1023px)';
 /** The phone layout (§4.5). */
 export const MOBILE = '(max-width: 767px)';
 
