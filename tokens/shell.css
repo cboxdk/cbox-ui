@@ -313,6 +313,11 @@ textarea.cbx-input { height: auto; padding: 10px 12px; resize: vertical; min-hei
 @media (max-width: 1279px) {
     .cbx-help { position: fixed; inset: 0; z-index: 65; width: auto; height: auto; align-self: stretch; border-left: 0; animation: cbx-fade 150ms var(--cbx-ease); }
 }
+/* Open docked beside a sheet, Help keeps its width free: the sheet and its scrim stop at Help's edge. */
+html:has(.cbx-help.is-docked:not([hidden])) { --cbx-help-docked: 360px; }
+@media (min-width: 1440px) { html:has(.cbx-help.is-docked:not([hidden])) { --cbx-help-docked: 400px; } }
+/* Opened while a sheet is open, Help as an overlay or a phone sheet lies over that sheet. */
+body:has(> [data-cbx-dialog-layer]) :is(.cbx-help.is-overlay, .cbx-overlay:has(> .cbx-help-sheet)) { z-index: 95; }
 .cbx-help-head { display: flex; align-items: center; gap: 8px; height: 56px; flex: none; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border); }
 .cbx-help-mark { color: var(--primary); flex: none; }
 .cbx-help-title { flex: 1; margin: 0; font-size: 15px; font-weight: 600; }
