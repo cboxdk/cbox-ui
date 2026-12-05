@@ -24,12 +24,14 @@ const box = async (locator: Locator) => (await locator.boundingBox())!;
 const panel = (page: Page) => page.locator('.cbx-ui-combo-panel');
 
 for (const theme of ['light', 'dark'] as const) {
-    test(`a narrow trigger opens a panel wide enough for its labels (${theme})`, async ({ page }) => {
+    test(`a narrow trigger opens a panel wide enough for its labels (${theme})`, async ({ page, hasTouch }) => {
         await open(page, theme);
         const trigger = page.getByRole('combobox', { name: 'Project' });
         const before = await box(trigger);
         await trigger.click();
-        await expect(page.getByRole('textbox', { name: 'Search…' })).toBeFocused();
+        // On touch the search field waits for a tap, so no keyboard covers the list.
+        if (hasTouch) await expect(trigger).toBeFocused();
+        else await expect(page.getByRole('textbox', { name: 'Search…' })).toBeFocused();
         expect(await box(trigger)).toEqual(before);
         const surface = await box(panel(page));
         expect(surface.width).toBeGreaterThanOrEqual(256);
@@ -42,10 +44,11 @@ for (const theme of ['light', 'dark'] as const) {
     });
 }
 
-test('a panel inside overflow: hidden is not clipped, and offers to create what is missing', async ({ page }) => {
+test('a panel inside overflow: hidden is not clipped, and offers to create what is missing', async ({ page, hasTouch }) => {
     await open(page, 'light');
     const clip = await box(page.getByTestId('clip'));
     await page.getByRole('combobox', { name: 'Space (inside overflow: hidden)' }).click();
+    if (hasTouch) await page.getByRole('textbox', { name: 'Search…' }).tap();
     await page.keyboard.type('Wiki');
     const create = page.getByRole('option', { name: 'Create “Wiki”' });
     await expect(create).toBeVisible();
