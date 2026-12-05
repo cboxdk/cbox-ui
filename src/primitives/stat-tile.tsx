@@ -26,7 +26,8 @@ type StatTileProps = {
  * Cortex-style metric tile. Coloured square icon block on the left,
  * label + value on the right, optional caption below the value.
  * The label and caption wrap rather than end in an ellipsis: in a grid of tiles the caption is the
- * explanation ("live in this organization"), and a tile is never so narrow that a word breaks.
+ * explanation ("live in this organization"). In a narrow tile (two across on a phone) the icon goes
+ * above the value, so the label and caption keep the tile's whole width instead of wrapping word by word.
  */
 export function StatTile({
     label,
@@ -39,9 +40,10 @@ export function StatTile({
     const styles = toneStyles[tone];
 
     return (
+        <div className="@container/stat min-w-0">
         <div
             className={cn(
-                'flex items-center gap-3 rounded-lg border border-border bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-border-strong',
+                'flex flex-col items-start gap-2 @min-[13rem]/stat:flex-row @min-[13rem]/stat:items-center @min-[13rem]/stat:gap-3 h-full rounded-lg border border-border bg-card p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)] transition-colors hover:border-border-strong',
                 className,
             )}
         >
@@ -66,6 +68,7 @@ export function StatTile({
                     </p>
                 ) : null}
             </div>
+        </div>
         </div>
     );
 }
