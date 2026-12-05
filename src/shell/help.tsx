@@ -373,7 +373,8 @@ export function HelpColumn({ docked, mobile = false }: { docked: boolean; mobile
             const active = document.activeElement;
             opener.current = active instanceof HTMLElement && active !== document.body && !column.current?.contains(active) ? active : null;
         }
-        if (opened && canAutofocus() && store.get().article === null && !store.get().chat) askField.current?.focus();
+        // A question asked from the page opens the chat, which has no ask field: the overlay then takes focus itself.
+        if (opened && canAutofocus() && store.get().article === null && !store.get().chat && store.get().pendingQuestion === null && askField.current !== null) askField.current.focus();
         else if (!docked && !column.current?.contains(document.activeElement)) column.current?.focus();
     }, [open, docked, store]);
 
@@ -597,6 +598,7 @@ export function HelpColumn({ docked, mobile = false }: { docked: boolean; mobile
                 className={mobile ? 'cbx-sheet cbx-sheet-bottom is-tall cbx-help-sheet' : `cbx-help ${docked ? 'is-docked' : 'is-overlay'}`}
                 hidden={!open}
                 data-restored={!mobile && restored ? 'true' : undefined}
+                data-cbx-beside-dialog=""
                 aria-label={mobile ? t('Help with {page}', { page: topic }) : t('Help')}
                 role={!mobile && docked ? 'complementary' : 'dialog'}
                 aria-modal={!mobile && docked ? undefined : true}

@@ -159,16 +159,24 @@ export function Sheet({ open, onOpenChange, title, description, footer, size = '
     useSheetDrag({ panel, scrim, size: 'fit', onClose: dismissible ? close : () => false, enabled: open && narrow });
 
     // Everything outside this dialog is inert while it is open; a nested dialog adds its own.
+    // The shell's Help column stays usable beside it (`data-cbx-beside-dialog`): asking Cbox about
+    // the form in front of you is the point of Help, so only the rest of its ancestors' content is inert.
     useIsoLayoutEffect(() => {
         if (!open || layer.current === null) return;
         const own = layer.current;
         const made: HTMLElement[] = [];
-        for (const sibling of Array.from(document.body.children)) {
-            if (sibling === own || !(sibling instanceof HTMLElement) || sibling.hasAttribute('inert')) continue;
-            if (sibling.tagName === 'SCRIPT' || sibling.tagName === 'STYLE') continue;
-            sibling.setAttribute('inert', '');
-            made.push(sibling);
-        }
+        const beside = Array.from(document.querySelectorAll('[data-cbx-beside-dialog]'));
+        const mark = (element: Element) => {
+            if (element === own || !(element instanceof HTMLElement) || element.hasAttribute('inert')) return;
+            if (element.tagName === 'SCRIPT' || element.tagName === 'STYLE' || beside.includes(element)) return;
+            if (beside.some((kept) => element.contains(kept))) {
+                for (const child of Array.from(element.children)) mark(child);
+                return;
+            }
+            element.setAttribute('inert', '');
+            made.push(element);
+        };
+        for (const sibling of Array.from(document.body.children)) mark(sibling);
         return () => {
             for (const element of made) element.removeAttribute('inert');
         };
@@ -200,8 +208,8 @@ export function Sheet({ open, onOpenChange, title, description, footer, size = '
             const root = panel.current;
             const target = event.target;
             if (root === null || !(target instanceof Node) || root.contains(target)) return;
-            // A dialog opened on top of this one owns focus now.
-            if (target instanceof Element && target.closest('[data-cbx-dialog-layer]') !== null) return;
+            // A dialog opened on top of this one owns focus now, and Help beside it may take it.
+            if (target instanceof Element && target.closest('[data-cbx-dialog-layer], [data-cbx-beside-dialog]') !== null) return;
             (tabbables(root)[0] ?? root).focus({ preventScroll: true });
         };
         document.addEventListener('focusin', onFocusIn);

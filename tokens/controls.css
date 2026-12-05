@@ -475,9 +475,11 @@
     /* Each open sheet is one layer with its own stacking context, so a sheet opened from another
        one (a stack) lays its scrim over the sheet underneath as well as over the page. */
     [data-cbx-dialog-layer] { position: relative; z-index: 90; }
+    /* Docked Help (the shell, from 1280px) stays in view beside an open sheet: the scrim and the
+       sheet end where Help begins. */
     .cbx-ui-overlay {
         position: fixed;
-        inset: 0;
+        inset: 0 var(--cbx-help-docked, 0px) 0 0;
         z-index: 90;
         background: var(--overlay, oklch(0.2 0.015 75 / 0.45));
         /* Fades as the phone's sheet is dragged down (sheet-drag sets --cbx-scrim). */
@@ -511,6 +513,7 @@
     @media (min-width: 768px) {
         .cbx-ui-sheet {
             left: auto;
+            right: var(--cbx-help-docked, 0px);
             top: 0;
             width: min(30rem, calc(100vw - 48px));
             max-height: none;

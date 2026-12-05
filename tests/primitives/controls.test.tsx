@@ -387,6 +387,33 @@ describe('Dialog', () => {
         expect(scrollLockCount()).toBe(0);
     });
 
+    it('leaves Help beside it usable, and the rest of the page inert', () => {
+        const { container } = render(
+            <>
+                <Harness />
+                <main>
+                    <p>The page</p>
+                    <aside data-cbx-beside-dialog="">
+                        <input aria-label="Ask Cbox" />
+                    </aside>
+                </main>
+            </>,
+        );
+        openIt();
+        const help = container.querySelector('aside')!;
+        expect(help.closest('[inert]')).toBeNull();
+        expect(container.querySelector('p')!.hasAttribute('inert')).toBe(true);
+        expect(screen.getByRole('button', { name: 'Open', hidden: true }).hasAttribute('inert')).toBe(true);
+
+        // Focus may go to Help without the sheet pulling it back.
+        const ask = screen.getByRole('textbox', { name: 'Ask Cbox' });
+        act(() => ask.focus());
+        expect(document.activeElement).toBe(ask);
+
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        expect(container.querySelector('[inert]')).toBeNull();
+    });
+
     it('closes on Escape and gives focus back to what opened it', () => {
         render(<Harness />);
         const opener = openIt();
