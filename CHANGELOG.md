@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.7 — 2026-12-05
+
+### Fixed
+
+- **Escape from a field in a stacked create sheet keeps the keyboard in the sheet.** Escape stepped back a task ("New asset" → "Create") but the focused field went with the old task, so focus fell to the page and further Escapes did nothing until Tab. The panel now takes focus again when the top task changes, and the next Escape closes the sheet. The shell's `Sheet` takes an optional `focusKey` for content that swaps.
+- **`KeyValue` no longer splits words on a phone.** Prose values wrap between words; only monospaced values (ids, keys, URLs) may break anywhere. At 560px and narrower the label sits above the value.
+
 ## 0.19.6 — 2026-12-04
 
 ### Fixed
