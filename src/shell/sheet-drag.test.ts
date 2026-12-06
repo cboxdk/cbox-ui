@@ -9,6 +9,13 @@ describe('sheet detents', () => {
         expect(sheetDetents({ size: 'fit', viewport: 800, current: 480, content: 600 })).toEqual([480, 600]);
     });
 
+    it('a sheet at its stylesheet max-height has nowhere to grow, so a swipe up scrolls its content', () => {
+        // More above the tab bar: max-height 594px on a 750px screen, already at it, with a long list.
+        expect(sheetDetents({ size: 'fit', viewport: 750, current: 594, content: 1400, max: 594 })).toEqual([594]);
+        // Opened lower, it grows to its max-height, not to the large detent.
+        expect(sheetDetents({ size: 'fit', viewport: 750, current: 400, content: 1400, max: 594 })).toEqual([400, 594]);
+    });
+
     it('a tall sheet rests at half the screen and where it opened', () => {
         expect(sheetDetents({ size: 'tall', viewport: 800, current: 720, content: 300 })).toEqual([Math.round(800 * MEDIUM), 720]);
         expect(sheetDetents({ size: 'full', viewport: 664, current: 624, content: 2000 })).toEqual([332, 624]);
