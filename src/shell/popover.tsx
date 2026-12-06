@@ -58,7 +58,14 @@ export function Popover({
         };
         update();
         window.addEventListener('resize', update);
-        return () => window.removeEventListener('resize', update);
+        // Content that arrives after the first paint (Switch app's list, fetched on open) can widen
+        // the surface: place it again so it stays inside the viewport.
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+        if (surface.current !== null) observer?.observe(surface.current);
+        return () => {
+            window.removeEventListener('resize', update);
+            observer?.disconnect();
+        };
     }, [open, anchor, placement]);
 
     useEffect(() => {

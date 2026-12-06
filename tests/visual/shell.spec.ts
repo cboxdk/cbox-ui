@@ -117,6 +117,21 @@ for (const theme of ['light', 'dark'] as const) {
                 await expect(page).toHaveScreenshot(`${theme}-app-switcher.png`);
             });
 
+            test('app switcher whose list arrives after it opened stays in the viewport', async ({ page }) => {
+                await page.route('**/orgs/cbox/apps/catalog*', async route => {
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                    await route.continue();
+                });
+                await open(page, theme);
+                await page.getByRole('button', { name: 'Switch app' }).click();
+                const side = page.getByRole('region', { name: 'Get more apps' });
+                await expect(side).toBeVisible();
+                await settle(page);
+                const box = (await page.locator('.cbx-popover:has(.cbx-menu-apps)').boundingBox())!;
+                expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width - 8);
+                await expect(side).toBeInViewport({ ratio: 1 });
+            });
+
             test('account menu', async ({ page }) => {
                 await open(page, theme);
                 await page.getByRole('button', { name: 'Account and preferences' }).click();
