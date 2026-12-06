@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20.2 — 2026-12-06
+
+### Changed
+
+- **The phone's top bar names the app.** It starts with the app's icon and short name, a link to the app's home, so a person always sees which app they are in. The context pill no longer repeats the organization's initials in a circle, to keep the room.
+- **Where you work is picked in one place on the phone.** More no longer has a Where you work section; the organization and the other levels are picked from the top bar's pill.
+- **The app's mark is its icon from the first page.** It fetched Cbox ID's icon only once the person had opened the switcher and showed initials until then. It now loads the catalog itself while it does not know its icon, and the switcher reuses that answer.
+
 ## 0.20.1 — 2026-12-06
 
 ### Changed
