@@ -17,12 +17,13 @@ export const MEDIUM = 0.5;
 
 /**
  * The heights (px, ascending) a sheet rests at. `current` is the height it opened at; `content`
- * the height it would need to show everything without scrolling.
- * - `fit`: where it opened, and when the content is taller, up to the large detent.
+ * the height it would need to show everything without scrolling; `max` the most its stylesheet lets it
+ * be (a sheet above the tab bar stops below the top bar).
+ * - `fit`: where it opened, and when the content is taller, up to the large detent or `max`.
  * - `tall`/`full`: half the screen, and where it opened.
  */
-export function sheetDetents({ size, viewport, current, content }: { size: SheetSize; viewport: number; current: number; content: number }): number[] {
-    const large = Math.round(viewport * LARGE);
+export function sheetDetents({ size, viewport, current, content, max = Infinity }: { size: SheetSize; viewport: number; current: number; content: number; max?: number }): number[] {
+    const large = Math.round(Math.min(viewport * LARGE, max));
     const heights = size === 'fit' ? [current, Math.min(Math.max(content, current), Math.max(large, current))] : [Math.round(viewport * MEDIUM), current];
     const sorted = heights.map(Math.round).sort((a, b) => a - b);
     // Detents closer than 48px are one detent; where the sheet opened wins.
@@ -132,6 +133,8 @@ export function useSheetDrag({ panel, scrim, size, onClose, enabled = true }: { 
         if (!enabled || sheet === null || typeof window === 'undefined') return;
         let gesture: Gesture | null = null;
         let natural: number | null = null;
+        // The stylesheet's max-height, read before a drag sets it aside.
+        let max = Infinity;
         let closing = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -191,9 +194,13 @@ export function useSheetDrag({ panel, scrim, size, onClose, enabled = true }: { 
             window.addEventListener('pointerup', end);
             window.addEventListener('pointercancel', end);
         };
+        const detentsFor = (current: number): number[] => {
+            if (sheet.style.maxHeight === '') max = parseFloat(getComputedStyle(sheet).maxHeight) || Infinity;
+            return sheetDetents({ size, viewport: visibleHeight(), current: natural ?? current, content: contentHeight(), max });
+        };
         const canGrow = (): boolean => {
             const current = sheet.getBoundingClientRect().height;
-            const detents = sheetDetents({ size, viewport: visibleHeight(), current: natural ?? current, content: contentHeight() });
+            const detents = detentsFor(current);
             return current < detents[detents.length - 1]! - 1;
         };
         const decide = (dx: number, dy: number): 'drag' | 'scroll' | undefined => {
@@ -205,7 +212,7 @@ export function useSheetDrag({ panel, scrim, size, onClose, enabled = true }: { 
                 const current = sheet.getBoundingClientRect().height;
                 if (natural === null && sheet.style.height === '') natural = Math.round(current);
                 gesture.start = current;
-                gesture.detents = sheetDetents({ size, viewport: visibleHeight(), current: natural ?? current, content: contentHeight() });
+                gesture.detents = detentsFor(current);
                 // The current height is a resting place too (the sheet may sit on a detent of its own).
                 animate(false);
                 try {
