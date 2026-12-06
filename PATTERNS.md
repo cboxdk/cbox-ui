@@ -554,3 +554,20 @@ useEffect(() => {
 These optional stack callbacks require 0.13.0 or later; they are not in 0.12.1. Verify the installed package before using them.
 
 Never centre a modal over the page. Forms and confirmations open in the shared `Sheet` (a panel from the right, a bottom sheet on a phone). Use it for read-only previews and final confirmations, retaining its scrollable body, visible footer and focus restoration. Keep long editing tasks on a page. Financial previews use the authoritative engine and label tax, discounts and customer-specific exclusions. Compare the same currency and interval; a missing price says Not offered rather than silently choosing another currency. Separate unsaved input, saved draft, scheduled publication and live terms. The final confirmation repeats timing (with the server's timezone), existing-customer consequences and the complete changed terms. A preview or confirmation never bypasses server validation.
+
+## 11. New browsers only
+
+Cbox consoles support only new browsers (Sylvester, 2026-12-06). Use a current web feature as it is. Do not add a fallback, a polyfill or a second code path for a browser too old to have it: that browser may show the page badly, and nothing is done for it.
+
+Where it came from: the video player's stylesheets in Cbox Assets are written with CSS `@scope` (Chrome 118, Safari 17.4, Firefox 146). A fallback to the browser's own `<video controls>` for a browser without `@scope` was built, then removed.
+
+### What this rules out
+
+- Feature detection that swaps in a simpler UI for an old browser, such as `'CSSScopeRule' in globalThis` or `@supports not (…)` with a second layout.
+- Polyfills for old browsers in an app's bundle.
+
+### What it does not say
+
+- There is no version floor. "New" is not a number here; ask before writing one down.
+- A feature that a current Chrome, Edge, Firefox or Safari still lacks is not an old-browser question. A console still has to work in each of them.
+- Public pages are not covered: cbox.dk, status pages, hosted checkout, and files or players served to a customer's visitors. Ask before applying the rule there.
