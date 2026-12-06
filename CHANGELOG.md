@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.3 — 2026-12-06
+
+### Added
+
+- **A time chart with several lines names them.** `TimeChart` draws a legend above the plot, each line's name in its colour, as `BarChart` already did. It is on when there is more than one series; `legend={false}` turns it off and `legend` turns it on for one. Clicking a name hides or shows that line.
+
 ## 0.20.2 — 2026-12-06
 
 ### Changed
