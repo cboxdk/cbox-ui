@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.21.0 — 2026-12-06
+
+### Changed
+
+- **Switch app is a searchable list.** The three-column grid of tiles, which grew to about 950px with fifteen apps and cut each purpose off mid-word, is now a search field over a list: each app with its icon, name and whole purpose, the current one marked “Here”. The field has focus when the desktop popover opens and filters by name and purpose; ↑ ↓ walk from it through every app to “All products”, and Enter opens the first match.
+- **The apps the organization does not have are offers, not dimmed tiles.** They sit under “Get more apps”, each with “Try”, in a column of their own beside the list on the desktop and after it in the phone's sheet. Headings: “Your apps in {organization}” (was “In {organization}”) and “Get more apps” (was “More from Cbox”).
+- **The phone's sheet has rows 56px tall** with 36px icons, and its search field waits for a tap, so the keyboard does not cover the list.
+
+### Added
+
+- **Favourites.** `CboxShell`'s new `appFavorites` prop (`{ keys, onChange }`, type `ShellAppFavorites`) lists the person's favourite apps first, in the order starred, with a star on each of the organization's apps (on hover and focus on the desktop, always on the phone). The host keeps the list, for Cbox apps in Cbox ID's shared `app_switcher` property, `favorites`, and saves what `onChange` hands it. Without the prop there are no stars.
+
 ## 0.20.3 — 2026-12-06
 
 ### Added
