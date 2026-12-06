@@ -314,7 +314,7 @@ export function CboxShell({ shell, children, navigate = defaultNavigate, LinkCom
     );
 }
 
-function AppMark() {
+export function AppMark() {
     const { shell } = useShell();
     const known = useKnownAppCatalog().find(app => app.key === shell.app.key);
     const [failed, setFailed] = useState(false);

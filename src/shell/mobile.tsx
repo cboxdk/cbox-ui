@@ -15,6 +15,7 @@ import { matchScore } from './palette';
 import { Sheet } from './sheet';
 import { PageTabs } from '../primitives/page-tabs';
 import { useContextList } from './use-list';
+import { AppMark } from './shell';
 import type { ContextItem, ContextLevel, NavArea, ShellOption, ShellTheme } from './types';
 
 /** The phone's bottom tab bar holds at most this many areas, then More. */
@@ -45,11 +46,12 @@ function useUnread(): number {
 }
 
 /**
- * The phone's top bar (V6): the context pill, then Help, Search and the page's "+". Switch app
- * is not here: on the phone it lives in More only, so there is one place for it.
+ * The phone's top bar (V6): the app's mark and name (home), the context pill, then Help, Search
+ * and the page's "+". Switch app is not here: on the phone it lives in More only, so there is
+ * one place for it.
  */
 export function MobileTopBar() {
-    const { shell, t, openContext, toggleHelp, setOverlay, openCreate, canCreate } = useShell();
+    const { shell, t, Link, openContext, toggleHelp, setOverlay, openCreate, canCreate } = useShell();
     const { locale } = useCboxLocalization();
     const levels = shell.context.levels;
     const organization = levels[0];
@@ -59,9 +61,13 @@ export function MobileTopBar() {
     const trail = levels.map(level => level.current.name).join(', ');
     return (
         <div className="cbx-m-bar">
+            <Link href={shell.app.homeUrl} className="cbx-m-app" aria-label={t('{app} home', { app: shell.app.name })}>
+                <AppMark />
+                <span className="cbx-m-app-name">{shell.app.name.replace(/^Cbox\s*·?\s*/i, '')}</span>
+            </Link>
             {organization !== undefined && (
                 <button type="button" className="cbx-m-pill" onClick={() => openContext('root')} aria-haspopup="dialog" aria-label={t('Where you work: {trail}', { trail })}>
-                    <Chip item={organization.current} tone="solid" />
+                    {/* The app's mark stands left of the pill; the organization is named in its text. */}
                     <span className="cbx-m-pill-text">
                         <span className="cbx-m-pill-top">{top}</span>
                         <span className="cbx-m-pill-main">
@@ -145,7 +151,6 @@ type MoreView =
     | { kind: 'area'; key: string }
     | { kind: 'account' }
     | { kind: 'option'; which: 'locale' | 'regionalFormat' | 'timeZone' }
-    | { kind: 'context'; step: ContextStep['step'] }
     | { kind: 'apps' };
 
 function Row({ children, onClick, href, className, ...rest }: { children: ReactNode; onClick?: () => void; href?: string; className?: string; 'aria-current'?: 'page'; 'aria-haspopup'?: 'dialog'; target?: string; rel?: string }) {
@@ -162,13 +167,12 @@ const Trail = () => <ChevronRight className="cbx-grow-trail" size={16} strokeWid
 /**
  * More: a temporary sheet over the page, above the tab bar. The page stays where it was under it,
  * and tapping More again (or the scrim, Escape, a drag down) closes it. Its steps push inside the
- * same sheet, with Back: an area's grouped pages, where you work (each level's list), Switch app,
- * the account and its options. There is never a second sheet on top of it.
+ * same sheet, with Back: an area's grouped pages, Switch app, the account and its options. There
+ * is never a second sheet on top of it. Where you work is the top bar's pill, and only there.
  */
 export function MoreSheet({ view, setView, onClose }: { view: MoreView; setView: (view: MoreView) => void; onClose: () => void }) {
     const { shell, t } = useShell();
     const box = useRef<HTMLDivElement>(null);
-    const context = useContextStepView(view.kind === 'context' ? view.step : 'root');
     useEffect(() => {
         const scroller = box.current?.closest<HTMLElement>('[data-cbx-sheet-scroll]');
         if (scroller) scroller.scrollTop = 0;
@@ -189,10 +193,6 @@ export function MoreSheet({ view, setView, onClose }: { view: MoreView; setView:
         title = view.which === 'locale' ? t('Language') : view.which === 'regionalFormat' ? t('Regional format') : t('Time zone');
         back = { label: t('Back'), text: t('Account'), onBack: () => setView({ kind: 'account' }) };
         body = <MoreOption which={view.which} onDone={() => setView({ kind: 'account' })} />;
-    } else if (view.kind === 'context' && context !== null) {
-        title = context.label;
-        back = toRoot;
-        body = context.body;
     } else if (view.kind === 'apps') {
         title = t('Switch app');
         back = toRoot;
@@ -296,7 +296,6 @@ function MoreRoot({ onView }: { onView: (view: MoreView) => void }) {
                             );
                         })}
                     </div>
-                    <WhereYouWork onStep={step => onView({ kind: 'context', step })} />
                     <h2 className="cbx-eyebrow">{t('Help')}</h2>
                     <div className="cbx-group">
                         <Row className="is-tall" onClick={() => toggleHelp(true)} aria-haspopup="dialog">
@@ -337,37 +336,6 @@ function MoreRoot({ onView }: { onView: (view: MoreView) => void }) {
                 </>
             )}
         </div>
-    );
-}
-
-/** "Where you work": one row per level with its current value; each opens the context sheet there. */
-function WhereYouWork({ onStep }: { onStep: (step: ContextStep['step']) => void }) {
-    const { shell, t } = useShell();
-    const levels = shell.context.levels;
-    const environment = environmentLevel(levels);
-    const parentOfEnvironment = environment !== undefined ? levels[levels.indexOf(environment) - 1]?.current.id : undefined;
-    const list = useContextList(environment?.listUrl, { parent: parentOfEnvironment, enabled: environment !== undefined });
-    if (levels.length === 0) return null;
-    return (
-        <>
-            <h2 className="cbx-eyebrow">{t('Where you work')}</h2>
-            <div className="cbx-group">
-                {levels.map((level, index) => {
-                    const env = level.key === 'environment';
-                    return (
-                        <Row key={level.key} onClick={() => onStep(env ? 'environments' : level.key)}>
-                            {index === 0 ? <Chip item={level.current} tone="soft" /> : env ? <span className="cbx-tile is-plain" aria-hidden="true"><ToneSquare tone={level.current.tone} /></span> : <span className="cbx-tile is-plain" aria-hidden="true">{level.current.initials ?? level.current.name.slice(0, 2)}</span>}
-                            <span className="cbx-grow-text">
-                                <span className="cbx-grow-sub">{level.label}</span>
-                                <span className="cbx-grow-strong">{level.current.name}</span>
-                            </span>
-                            {env && list.status === 'ready' && !list.hasMore && <span className="cbx-grow-count">{list.items.length}</span>}
-                            <Trail />
-                        </Row>
-                    );
-                })}
-            </div>
-        </>
     );
 }
 
