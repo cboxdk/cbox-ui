@@ -124,7 +124,7 @@ describe('More', () => {
         await user.click(moreTab());
         const more = screen.getByRole('dialog', { name: 'More' });
         expect(more).toBe(moreSheet());
-        expect(headings(more)).toEqual(['Billing', 'Where you work', 'Help']);
+        expect(headings(more)).toEqual(['Billing', 'Help']);
         const rows = Array.from(more.querySelectorAll('.cbx-grow')).map(row => row.textContent);
         expect(rows.at(-2)).toBe('Switch app');
         expect(rows.at(-1)).toContain('Sylvester Damgaard');
@@ -168,16 +168,11 @@ describe('More', () => {
         expect(screen.getAllByRole('dialog')).toHaveLength(1);
     });
 
-    it('opens a level’s list from “Where you work” inside More, and Back returns to More', async () => {
+    it('has no organization row: where you work is the top bar’s pill, and only there', async () => {
         const { user } = phone();
         await user.click(moreTab());
-        await user.click(screen.getByRole('button', { name: /Organization Cbox/ }));
-        const sheet = screen.getByRole('dialog', { name: 'Organization' });
-        expect(sheet).toBe(moreSheet());
-        expect(await within(sheet).findByRole('option', { name: /Sheila’s MixBix/ })).toBeTruthy();
-        await user.click(within(sheet).getByRole('button', { name: 'Back' }));
-        expect(screen.getAllByRole('dialog')).toHaveLength(1);
-        expect(screen.getByRole('dialog', { name: 'More' })).toBeTruthy();
+        expect(within(moreSheet()).queryByRole('button', { name: /Organization Cbox/ })).toBeNull();
+        expect(within(moreSheet()).queryByText('Where you work')).toBeNull();
     });
 
     it('has the account screen: profile, language, format, time zone, theme, switch account, sign out', async () => {

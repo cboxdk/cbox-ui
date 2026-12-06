@@ -455,7 +455,11 @@ body:has(> [data-cbx-dialog-layer]) :is(.cbx-help.is-overlay, .cbx-overlay:has(>
 .cbx-m-chrome { display: contents; }
 .cbx-m-chrome > .cbx-m-bar { position: sticky; top: 0; z-index: 30; padding-bottom: 4px; min-height: 56px; background: var(--canvas, var(--background)); }
 .cbx-m-spacer { flex: 1; }
-.cbx-m-pill { position: relative; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 0; max-width: 220px; padding: 0 10px 0 4px; border-radius: 20px; background: var(--secondary); color: var(--foreground); }
+/* Which app this is: its mark and short name, home. The pill gives up width before the name does. */
+.cbx-m-app { display: flex; align-items: center; gap: 7px; flex: none; height: 44px; padding: 0 8px 0 4px; border-radius: 10px; color: var(--foreground); }
+.cbx-m-app .cbx-app-mark, .cbx-m-app .cbx-app-mark.cbx-app-tile { width: 28px; height: 28px; border-radius: 8px; font-size: 11px; }
+.cbx-m-app-name { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--cbx-font-display); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.cbx-m-pill { position: relative; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 0; max-width: 220px; padding: 0 10px 0 12px; border-radius: 20px; background: var(--secondary); color: var(--foreground); }
 /* Drawn 40px tall beside the 44px icons; a finger gets the same 44px as they do (§12.2). */
 .cbx-m-pill::before { content: ''; position: absolute; inset: -2px 0; }
 .cbx-m-pill .cbx-chip { width: 30px; height: 30px; border-radius: 15px; font-size: 11px; }

@@ -208,9 +208,10 @@ describe('Help column (§7)', () => {
 describe('app switcher (§9)', () => {
     it('shows the organization’s apps with the current one marked, and the rest under More from Cbox', async () => {
         const { user, calls } = renderShell();
-        expect(calls.some(call => call.url.includes('/apps/catalog'))).toBe(false);
         await user.click(screen.getByRole('button', { name: 'Switch app' }));
         const mine = await screen.findByRole('region', { name: 'In Cbox' });
+        // The app's mark fetched the catalog for its icon; the switcher reuses that answer.
+        expect(calls.filter(call => call.url.includes('/apps/catalog'))).toHaveLength(1);
         expect(within(mine).getByRole('link', { name: /Infra/ }).getAttribute('aria-current')).toBe('page');
         expect(within(mine).getByText('Identity and sign-in')).toBeTruthy();
         const more = screen.getByRole('region', { name: 'More from Cbox' });

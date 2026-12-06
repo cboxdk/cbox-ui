@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type AnchorHTMLAttri
 import { useCboxLocalization } from '../context/localization';
 import { useKnownAppCatalog } from '../components/app-icon';
 import { AccountMenu, Avatar } from './account-menu';
-import { AppGrid, forgetShellCatalog, hueFor } from './app-grid';
+import { AppGrid, forgetShellCatalog, hueFor, useShellCatalog } from './app-grid';
 import { CascadeLabel, Chip, CascadeMenu, OrganizationMenu, ToneSquare } from './context-menus';
 import { ShellContext, useShell, type ContextStep, type ShellApi, type ShellLinkComponent, type ShellOverlay, type ShellRecordSearch } from './context';
 import { CreateSheet, pageCreateKey, type ShellRenderCreate } from './create';
@@ -314,9 +314,12 @@ export function CboxShell({ shell, children, navigate = defaultNavigate, LinkCom
     );
 }
 
-function AppMark() {
+export function AppMark() {
     const { shell } = useShell();
     const known = useKnownAppCatalog().find(app => app.key === shell.app.key);
+    // The icon is Cbox ID's upload. Until this browser has seen the catalog (the switcher keeps
+    // it), fetch it once here, so the mark is the icon from the first page and not the initials.
+    useShellCatalog(shell.apps.catalogUrl, known === undefined);
     const [failed, setFailed] = useState(false);
     const style = { '--cbx-hue': String(hueFor(shell.app.key)) } as Record<string, string>;
     if (known?.icon_url && !failed) {
