@@ -423,9 +423,17 @@ if (params.get('fixture') === 'billing') {
 } else {
     createRoot(document.getElementById('root')!).render(
         <StrictMode>
-            <CboxShell shell={shell} navigate={navigateLog} onPreferenceChange={() => undefined}>
-                <Page />
-            </CboxShell>
+            <FixtureShell />
         </StrictMode>,
+    );
+}
+
+/** The default fixture, with the switcher's favourites kept in state as a host keeps them. */
+function FixtureShell() {
+    const [favorites, setFavorites] = useState<string[]>(['telemetry']);
+    return (
+        <CboxShell shell={shell} navigate={navigateLog} onPreferenceChange={() => undefined} appFavorites={{ keys: favorites, onChange: setFavorites }}>
+            <Page />
+        </CboxShell>
     );
 }

@@ -26,6 +26,16 @@ export type ShellOverlay =
  */
 export type ContextStep = { step: 'root' | 'environments' | (string & {}); direct: boolean };
 
+/**
+ * The person's favourite apps, which the switcher lists first. The host keeps them (Cbox ID's
+ * shared `app_switcher` property, `favorites`) and saves the list `onChange` hands it.
+ */
+export type ShellAppFavorites = {
+    /** App keys, in the order the person starred them. */
+    keys: readonly string[];
+    onChange: (keys: string[]) => void;
+};
+
 /** The app's own records search, for the palette's Records group. */
 export type ShellRecordSearch = (query: string, signal: AbortSignal) => Promise<PaletteRecord[]>;
 
@@ -48,6 +58,8 @@ export type ShellApi = {
     ask: (question: string) => void;
     /** Switch context: `chosen` maps level keys to ids. */
     switchTo: (chosen: Record<string, string>) => void;
+    /** The switcher's favourites. Absent: no stars. */
+    appFavorites?: ShellAppFavorites;
     /** The phone layout is on (below 768px). */
     mobile: boolean;
     /** Open the context switcher: the phone's sheet at a step, or the desktop's menu. */

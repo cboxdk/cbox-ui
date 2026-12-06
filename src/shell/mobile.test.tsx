@@ -412,6 +412,11 @@ describe('phone feel: the page holds still under a sheet', () => {
         expect(sheet.querySelector('.cbx-sheet-handle.cbx-sheet-grab')).not.toBeNull();
         expect(sheet.querySelector('.cbx-sheet-head.cbx-sheet-grab')).not.toBeNull();
         expect(sheet.querySelector('[data-cbx-sheet-scroll]')?.className).toContain('cbx-sheet-body');
+        // One list on the phone, no column beside it; the keyboard waits for a tap in the field,
+        // so it does not cover the list.
+        const field = await within(sheet).findByRole('searchbox', { name: 'Find app' });
+        expect(sheet.querySelector('.cbx-apps-side')).toBeNull();
+        expect(document.activeElement).not.toBe(field);
         await user.click(within(sheet).getByRole('button', { name: 'Close' }));
         expect(screen.queryByRole('dialog', { name: 'Switch app' })).toBeNull();
         expect(locked()).toBe(false);

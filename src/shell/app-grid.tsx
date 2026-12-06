@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Search, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { initials, parseAppCatalog, rememberAppCatalog, secureIconUrl, signInTarget } from '../app-switcher/catalog';
 import { useShell } from './context';
@@ -15,7 +15,7 @@ export type ShellApp = {
     iconDarkUrl: string | null;
     /** Where the tile goes: the app, or its admission page when the organization lacks it. */
     url: string;
-    /** The organization has this app. False: "More from Cbox", dimmed. */
+    /** The organization has this app. False: under "Get more apps", to its admission page. */
     inOrganization: boolean;
 };
 
@@ -127,83 +127,153 @@ export function useShellCatalog(url: string, enabled: boolean): [ShellCatalogSta
     return [state, useCallback(() => setAttempt(value => value + 1), [])];
 }
 
-export function AppTile({ app, current }: { app: ShellApp; current: boolean }) {
+function AppIcon({ app }: { app: ShellApp }) {
     const [failed, setFailed] = useState(false);
     const style = { '--cbx-hue': String(app.hue) } as Record<string, string>;
     return (
-        <a
-            href={app.url}
-            className={`cbx-app ${current ? 'is-current' : ''} ${app.inOrganization ? '' : 'is-elsewhere'}`}
-            aria-current={current ? 'page' : undefined}
-            data-app={app.key}
-        >
-            <span className="cbx-app-tile" style={style} aria-hidden="true">
-                {app.iconUrl !== null && !failed ? (
-                    <>
-                        <img src={app.iconUrl} alt="" className={app.iconDarkUrl !== null ? 'cbx-app-icon-light' : ''} onError={() => setFailed(true)} />
-                        {app.iconDarkUrl !== null && <img src={app.iconDarkUrl} alt="" className="cbx-app-icon-dark" onError={() => setFailed(true)} />}
-                    </>
-                ) : (
-                    initials(app.name.replace(/^Cbox\s*·?\s*/i, ''))
-                )}
-            </span>
-            <span className="cbx-app-name cbx-truncate" title={app.name}>{app.name.replace(/^Cbox\s*·\s*/i, '')}</span>
-            {app.purpose !== null && <span className="cbx-app-purpose cbx-truncate" title={app.purpose}>{app.purpose}</span>}
-        </a>
+        <span className="cbx-app-tile" style={style} aria-hidden="true">
+            {app.iconUrl !== null && !failed ? (
+                <>
+                    <img src={app.iconUrl} alt="" className={app.iconDarkUrl !== null ? 'cbx-app-icon-light' : ''} onError={() => setFailed(true)} />
+                    {app.iconDarkUrl !== null && <img src={app.iconDarkUrl} alt="" className="cbx-app-icon-dark" onError={() => setFailed(true)} />}
+                </>
+            ) : (
+                initials(shortName(app.name))
+            )}
+        </span>
     );
 }
 
-/**
- * Arrow keys across the 3-column grid; Home and End jump. "All products" is the last stop: ↓
- * from the bottom row and End reach it, ↑ from it goes back to the last tile.
- */
-function gridKeys(event: KeyboardEvent<HTMLElement>, container: HTMLElement | null): void {
-    if (container === null) return;
-    const tiles = Array.from(container.querySelectorAll<HTMLElement>('.cbx-app'));
-    const all = container.querySelector<HTMLElement>('.cbx-apps-all');
-    const stops = all === null ? tiles : [...tiles, all];
-    const index = stops.indexOf(document.activeElement as HTMLElement);
-    if (index < 0 || stops.length === 0) return;
-    const onAll = all !== null && index === tiles.length;
-    const moves: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 };
-    let next = index;
-    if (onAll) {
-        if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = tiles.length - 1;
-        else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End' || event.key === 'ArrowDown' || event.key === 'ArrowRight') next = index;
-        else return;
-    } else if (event.key === 'ArrowDown' && index + 3 > tiles.length - 1 && all !== null) next = tiles.length;
-    else if (event.key === 'ArrowRight' && index === tiles.length - 1 && all !== null) next = tiles.length;
-    else if (event.key in moves) next = Math.max(0, Math.min(tiles.length - 1, index + moves[event.key]!));
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = stops.length - 1;
-    else return;
-    event.preventDefault();
-    stops[Math.max(0, next)]?.focus();
+function shortName(name: string): string {
+    return name.replace(/^Cbox\s*·?\s*/i, '');
+}
+
+/** One of the organization's apps: a link, and beside it (not inside it) the favourite star. */
+function AppRow({ app, current, favorite, onStar }: { app: ShellApp; current: boolean; favorite: boolean; onStar: ((app: ShellApp) => void) | null }) {
+    const { t } = useShell();
+    const name = shortName(app.name);
+    return (
+        <li className={`cbx-app-row ${current ? 'is-current' : ''}`}>
+            <a href={app.url} className="cbx-app" aria-current={current ? 'page' : undefined} data-app={app.key}>
+                <AppIcon app={app} />
+                <span className="cbx-app-text">
+                    <span className="cbx-app-name cbx-truncate">{name}</span>
+                    {app.purpose !== null && <span className="cbx-app-purpose cbx-truncate">{app.purpose}</span>}
+                </span>
+                {current && <span className="cbx-app-here">{t('Here')}</span>}
+            </a>
+            {onStar !== null && (
+                <button
+                    type="button"
+                    className={`cbx-app-star ${favorite ? 'is-on' : ''}`}
+                    aria-pressed={favorite}
+                    aria-label={favorite ? t('Remove {app} from favourites', { app: name }) : t('Add {app} to favourites', { app: name })}
+                    title={favorite ? t('Remove from favourites') : t('Add to favourites')}
+                    onClick={() => onStar(app)}
+                >
+                    <Star size={15} strokeWidth={1.8} aria-hidden />
+                </button>
+            )}
+        </li>
+    );
+}
+
+/** An app the organization does not have: its admission page, as an offer. */
+function OfferRow({ app }: { app: ShellApp }) {
+    const { t } = useShell();
+    return (
+        <li className="cbx-app-row">
+            <a href={app.url} className="cbx-app is-elsewhere" data-app={app.key}>
+                <AppIcon app={app} />
+                <span className="cbx-app-text">
+                    <span className="cbx-app-name">{shortName(app.name)}</span>
+                    {app.purpose !== null && <span className="cbx-app-purpose">{app.purpose}</span>}
+                </span>
+                <span className="cbx-app-try">{t('Try')}</span>
+            </a>
+        </li>
+    );
+}
+
+function matches(app: ShellApp, query: string): boolean {
+    if (query === '') return true;
+    return `${shortName(app.name)} ${app.name} ${app.purpose ?? ''}`.toLowerCase().includes(query);
 }
 
 /**
- * The app grid (§9): "In {organization}" with the current app marked, "More from Cbox" dimmed
- * (each opens that app's admission page in the same organization), and "All products ↗".
+ * ↑ ↓ from the search field through every app link in reading order (favourites, the
+ * organization's apps, the apps to get) and on to "All products"; ↑ from the first goes back to
+ * the field. Enter in the field opens the first match. Home and End jump.
+ */
+function listKeys(event: KeyboardEvent<HTMLElement>, container: HTMLElement | null): void {
+    if (container === null) return;
+    const field = container.querySelector<HTMLInputElement>('.cbx-app-find input');
+    const stops = Array.from(container.querySelectorAll<HTMLElement>('.cbx-app, .cbx-apps-all'));
+    const active = document.activeElement as HTMLElement | null;
+    const onField = active !== null && active === field;
+    if (onField && event.key === 'Enter') {
+        const first = container.querySelector<HTMLAnchorElement>('.cbx-app');
+        if (first !== null) {
+            event.preventDefault();
+            first.click();
+        }
+        return;
+    }
+    const index = active === null ? -1 : stops.indexOf(active);
+    if (!onField && index < 0) return;
+    let next: HTMLElement | undefined;
+    if (event.key === 'ArrowDown') next = onField ? stops[0] : stops[Math.min(stops.length - 1, index + 1)];
+    else if (event.key === 'ArrowUp') next = onField ? undefined : index === 0 ? (field ?? undefined) : stops[index - 1];
+    else if (event.key === 'Home' && !onField) next = stops[0];
+    else if (event.key === 'End' && !onField) next = stops[stops.length - 1];
+    else return;
+    event.preventDefault();
+    next?.focus();
+}
+
+/**
+ * The app switcher (§9): a search field over the organization's apps, favourites first, and the
+ * apps it can get ("Get more apps", each to its admission page in the same organization). On the
+ * desktop the apps to get sit in a column of their own beside the list; in the phone's sheet they
+ * follow it. Favourites need the host's `appFavorites`; without it there are no stars.
  */
 export function AppGrid({ autoFocus = true }: { autoFocus?: boolean }) {
-    const { shell, t } = useShell();
+    const { shell, t, mobile, appFavorites } = useShell();
     const [state, retry] = useShellCatalog(shell.apps.catalogUrl, true);
+    const [query, setQuery] = useState('');
     const box = useRef<HTMLDivElement>(null);
+    const field = useRef<HTMLInputElement>(null);
     const organization = shell.context.levels[0]?.current.name;
 
     useEffect(() => {
-        if (!autoFocus || state.status !== 'ready') return;
-        const tiles = box.current?.querySelectorAll<HTMLElement>('.cbx-app');
-        const current = box.current?.querySelector<HTMLElement>('.cbx-app.is-current');
-        (current ?? tiles?.[0])?.focus();
+        if (autoFocus && state.status === 'ready') field.current?.focus();
     }, [state.status, autoFocus]);
 
-    const mine = state.status === 'ready' ? state.apps.filter(app => app.inOrganization) : [];
-    const more = state.status === 'ready' ? state.apps.filter(app => !app.inOrganization) : [];
+    const needle = query.trim().toLowerCase();
+    const apps = state.status === 'ready' ? state.apps : [];
+    const owned = apps.filter(app => app.inOrganization);
+    const favoriteKeys = appFavorites?.keys ?? [];
+    const favorites = favoriteKeys.map(key => owned.find(app => app.key === key)).filter((app): app is ShellApp => app !== undefined && matches(app, needle));
+    const mine = owned.filter(app => !favoriteKeys.includes(app.key) && matches(app, needle));
+    const more = apps.filter(app => !app.inOrganization && matches(app, needle));
+    const anyMore = apps.some(app => !app.inOrganization);
+    const onStar = appFavorites === undefined ? null : (app: ShellApp) => {
+        appFavorites.onChange(favoriteKeys.includes(app.key) ? favoriteKeys.filter(key => key !== app.key) : [...favoriteKeys, app.key]);
+    };
+    const row = (app: ShellApp) => <AppRow key={app.key} app={app} current={app.key === shell.app.key} favorite={favoriteKeys.includes(app.key)} onStar={onStar} />;
+    const yours = organization !== undefined ? t('Your apps in {organization}', { organization }) : t('Your apps');
+    const side = !mobile && anyMore;
+
+    const getMore = anyMore && (
+        <section className="cbx-apps-more" aria-label={t('Get more apps')}>
+            <h3 className="cbx-pane-heading">{t('Get more apps')}</h3>
+            {organization !== undefined && <p className="cbx-apps-note">{t('Try them in {organization}.', { organization })}</p>}
+            {more.length > 0 ? <ul className="cbx-apps">{more.map(app => <OfferRow key={app.key} app={app} />)}</ul> : <p className="cbx-apps-note">{t('No matches.')}</p>}
+        </section>
+    );
 
     return (
-        <div className="cbx-menu cbx-menu-apps" ref={box} onKeyDown={event => gridKeys(event, box.current)}>
+        <div className={`cbx-menu cbx-menu-apps ${side ? 'has-side' : ''}`} ref={box} onKeyDown={event => listKeys(event, box.current)}>
             {state.status === 'loading' && <p className="cbx-list-note" aria-live="polite">{t('Loading apps…')}</p>}
             {state.status === 'unavailable' && (
                 <p className="cbx-list-note" role="alert">
@@ -217,21 +287,29 @@ export function AppGrid({ autoFocus = true }: { autoFocus?: boolean }) {
             )}
             {state.status === 'ready' && (
                 <>
-                    <section aria-label={organization !== undefined ? t('In {organization}', { organization }) : t('Your apps')}>
-                        <h3 className="cbx-pane-heading">{organization !== undefined ? t('In {organization}', { organization }) : t('Your apps')}</h3>
-                        <div className="cbx-apps">
-                            {mine.map(app => <AppTile key={app.key} app={app} current={app.key === shell.app.key} />)}
+                    <label className="cbx-app-find">
+                        <Search size={15} strokeWidth={1.8} aria-hidden />
+                        <input ref={field} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Find app')} aria-label={t('Find app')} autoComplete="off" spellCheck={false} />
+                    </label>
+                    <div className="cbx-apps-body">
+                        <div className="cbx-apps-main">
+                            {favorites.length > 0 && (
+                                <section aria-label={t('Favourites')}>
+                                    <h3 className="cbx-pane-heading">{t('Favourites')}</h3>
+                                    <ul className="cbx-apps">{favorites.map(row)}</ul>
+                                </section>
+                            )}
+                            {(mine.length > 0 || favorites.length === 0) && (
+                                <section aria-label={yours}>
+                                    <h3 className="cbx-pane-heading">{yours}</h3>
+                                    {mine.length > 0 && <ul className="cbx-apps">{mine.map(row)}</ul>}
+                                    {mine.length === 0 && <p className="cbx-list-note">{needle === '' ? t('No apps available') : t('None of your apps match “{query}”.', { query: query.trim() })}</p>}
+                                </section>
+                            )}
+                            {!side && getMore}
                         </div>
-                        {mine.length === 0 && <p className="cbx-list-note">{t('No apps available')}</p>}
-                    </section>
-                    {more.length > 0 && (
-                        <section aria-label={t('More from Cbox')}>
-                            <h3 className="cbx-pane-heading">{t('More from Cbox')}</h3>
-                            <div className="cbx-apps">
-                                {more.map(app => <AppTile key={app.key} app={app} current={false} />)}
-                            </div>
-                        </section>
-                    )}
+                        {side && <div className="cbx-apps-side">{getMore}</div>}
+                    </div>
                 </>
             )}
             <div className="cbx-pane-foot">

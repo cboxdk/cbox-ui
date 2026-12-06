@@ -5,7 +5,7 @@ import { useKnownAppCatalog } from '../components/app-icon';
 import { AccountMenu, Avatar } from './account-menu';
 import { AppGrid, forgetShellCatalog, hueFor, useShellCatalog } from './app-grid';
 import { CascadeLabel, Chip, CascadeMenu, OrganizationMenu, ToneSquare } from './context-menus';
-import { ShellContext, useShell, type ContextStep, type ShellApi, type ShellLinkComponent, type ShellOverlay, type ShellRecordSearch } from './context';
+import { ShellContext, useShell, type ContextStep, type ShellApi, type ShellAppFavorites, type ShellLinkComponent, type ShellOverlay, type ShellRecordSearch } from './context';
 import { CreateSheet, pageCreateKey, type ShellRenderCreate } from './create';
 import { rememberPage } from './recent';
 import { initials } from '../app-switcher/catalog';
@@ -50,6 +50,12 @@ export type CboxShellProps = {
      * stack and the words; the app renders the fields. Without it there is no "+".
      */
     renderCreate?: ShellRenderCreate;
+    /**
+     * The person's favourite apps, listed first in Switch app, each with a star to add or remove
+     * it. The host keeps the list (Cbox ID's shared `app_switcher` property) and saves what
+     * `onChange` gets. Without it the switcher has no stars.
+     */
+    appFavorites?: ShellAppFavorites;
     /**
      * The app's own records search for the palette's Records group, instead of
      * `palette.searchUrl`'s records. Called with the query and an abort signal.
@@ -105,7 +111,7 @@ function useIsMac(): boolean {
  * Render it in the host's persistent layout (Inertia `Page.layout`), so the rail, Help and the
  * chat survive page visits; only `shell` and `children` change.
  */
-export function CboxShell({ shell, children, navigate = defaultNavigate, LinkComponent = PlainLink, icons = {}, onPreferenceChange, helpStore, brandAssetBase = '/brand', mainId = 'main-content', renderCreate, searchRecords }: CboxShellProps) {
+export function CboxShell({ shell, children, navigate = defaultNavigate, LinkComponent = PlainLink, icons = {}, onPreferenceChange, helpStore, brandAssetBase = '/brand', mainId = 'main-content', renderCreate, searchRecords, appFavorites }: CboxShellProps) {
     const { t } = useCboxLocalization();
     const [store] = useState(() => helpStore ?? sharedHelpStore());
     const [preferences, setPreferences] = useState<ShellPreferences>(shell.preferences);
@@ -211,8 +217,9 @@ export function CboxShell({ shell, children, navigate = defaultNavigate, LinkCom
             },
             renderCreate,
             searchRecords,
+            appFavorites,
         }),
-        [shell, t, navigate, LinkComponent, icons, preferences, setPreference, overlay, store, toggleHelp, levels, switchUrl, mobile, contextStep, createKey, canCreate, renderCreate, searchRecords],
+        [shell, t, navigate, LinkComponent, icons, preferences, setPreference, overlay, store, toggleHelp, levels, switchUrl, mobile, contextStep, createKey, canCreate, renderCreate, searchRecords, appFavorites],
     );
 
     const preferencesRef = useRef(preferences);
