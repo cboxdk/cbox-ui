@@ -557,17 +557,17 @@ Never centre a modal over the page. Forms and confirmations open in the shared `
 
 ## 11. New browsers only
 
-Cbox consoles support only new browsers (Sylvester, 2026-12-06). Use a current web feature as it is. Do not add a fallback, a polyfill or a second code path for a browser too old to have it: that browser may show the page badly, and nothing is done for it.
+Cbox supports only new browsers, in the consoles and on the public pages (Sylvester, 2026-12-06). The public pages are cbox.dk and the product sites, status pages, hosted checkout and sign-up, and any other page Cbox serves to a customer's visitors. Use a current web feature as it is. Do not add a fallback, a polyfill or a second code path for a browser too old to have it: that browser may show the page badly, and nothing is done for it.
 
 Where it came from: the video player's stylesheets in Cbox Assets are written with CSS `@scope` (Chrome 118, Safari 17.4, Firefox 146). A fallback to the browser's own `<video controls>` for a browser without `@scope` was built, then removed.
 
 ### What this rules out
 
 - Feature detection that swaps in a simpler UI for an old browser, such as `'CSSScopeRule' in globalThis` or `@supports not (…)` with a second layout.
-- Polyfills for old browsers in an app's bundle.
+- Polyfills for old browsers in an app's or a site's bundle.
 
 ### What it does not say
 
 - There is no version floor. "New" is not a number here; ask before writing one down.
-- A feature that a current Chrome, Edge, Firefox or Safari still lacks is not an old-browser question. A console still has to work in each of them.
-- Public pages are not covered: cbox.dk, status pages, hosted checkout, and files or players served to a customer's visitors. Ask before applying the rule there.
+- A feature that a current Chrome, Edge, Firefox or Safari still lacks is not an old-browser question. A page still has to work in each of them.
+- It is about pages Cbox renders. A file Cbox delivers into a customer's own site or app is not one: Cbox Assets still answers in a format the asking client accepts, because which browsers that site supports is the customer's call.
