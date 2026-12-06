@@ -106,6 +106,44 @@ describe('Combobox field and focus', () => {
         expect(document.activeElement).toBe(screen.getByRole('textbox'));
     });
 
+    it('tells the host what is typed, so it can search a long list itself and hand back the matches', async () => {
+        const user = userEvent.setup();
+        const all = [{ value: 'a', label: 'Concerts / 2026 / Posters' }, { value: 'b', label: 'Press / Old posters' }, { value: 'c', label: 'Logos' }];
+        const seen: string[] = [];
+        function Host() {
+            const [items, setItems] = useState(all.slice(2));
+            const [searching, setSearching] = useState(false);
+            return (
+                <Combobox
+                    ariaLabel="Folder"
+                    items={items}
+                    value={null}
+                    onChange={() => undefined}
+                    searching={searching}
+                    onQueryChange={(q) => {
+                        seen.push(q);
+                        // The host answers later, like a server: first searching, then the matches.
+                        setSearching(q !== '');
+                        if (q === 'poster') {
+                            setItems(all.filter((i) => i.label.toLowerCase().includes(q)));
+                            setSearching(false);
+                        }
+                    }}
+                />
+            );
+        }
+        render(<Host />);
+        await user.click(screen.getByRole('combobox', { name: 'Folder' }));
+        await user.type(screen.getByRole('textbox'), 'post');
+        // The host is still fetching and nothing it gave matches: say so, not "Nothing matches".
+        expect(screen.getByRole('status').textContent).toBe('Searching…');
+        await user.type(screen.getByRole('textbox'), 'er');
+        expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Concerts / 2026 / Posters', 'Press / Old posters']);
+        await user.keyboard('{Escape}');
+        expect(seen.slice(0, 6)).toEqual(['p', 'po', 'pos', 'post', 'poste', 'poster']);
+        expect(seen[seen.length - 1]).toBe('');
+    });
+
     it('inherits its label, description and validation state from Field', () => {
         const { rerender } = render(<Field label="Customer" required hint="Choose the account" error="Customer is required"><Combobox items={[]} value={null} onChange={() => undefined} /></Field>);
         const trigger = screen.getByRole('combobox', { name: 'Customer (required)' });

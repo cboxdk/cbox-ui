@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Combobox can search a list too long to hand over.** `onQueryChange` gives the host the text as it is typed (and "" when the panel closes after a search), so it can search on its server and pass the matches as `items`; `searching` shows “Searching…” instead of the empty text while it fetches. Made for Cbox Assets' folder picker, where a library can hold thousands of nested folders.
+
 ## 0.21.1 — 2026-12-06
 
 ### Fixed

@@ -129,6 +129,14 @@ type CommonProps = Pick<AriaAttributes, 'aria-describedby' | 'aria-invalid'> & {
     onCreate?: (query: string) => void | Promise<unknown>;
     /** The create row's text. Default "Create “{query}”", through the host's translator. */
     createLabel?: (query: string) => string;
+    /**
+     * Called with the search text as it is typed (and with "" when the panel closes), so the host
+     * can search a list too long to hand over whole, such as on its server, and pass the matches
+     * as `items`. The typed text still filters `items` here.
+     */
+    onQueryChange?: (query: string) => void;
+    /** The host is fetching matches for the typed text: the empty state says so instead of `emptyText`. */
+    searching?: boolean;
     /** Disable the entire combobox (greyed-out trigger). */
     disabled?: boolean;
     /** Required-field marker on the trigger. */
@@ -187,6 +195,8 @@ export function Combobox(props: ComboboxProps) {
         footerLink,
         onCreate,
         createLabel,
+        onQueryChange,
+        searching = false,
         disabled = false,
         required = field.required ?? false,
         ariaLabel,
@@ -213,6 +223,10 @@ export function Combobox(props: ComboboxProps) {
 
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
+    // Read through a ref so a host passing a fresh function each render does not re-run the effects.
+    const onQueryChangeRef = useRef(onQueryChange);
+    onQueryChangeRef.current = onQueryChange;
+    const typedRef = useRef(false);
     const [highlightIndex, setHighlightIndex] = useState(-1);
     const [creating, setCreating] = useState(false);
 
@@ -265,6 +279,11 @@ export function Combobox(props: ComboboxProps) {
         }
         setQuery('');
         setCreating(false);
+        // Closing ends a search: the host goes back to its first page. Not at mount, when nothing was typed.
+        if (typedRef.current) {
+            typedRef.current = false;
+            onQueryChangeRef.current?.('');
+        }
     }, [open]);
 
     // Click-outside close. The panel is portalled, so it is checked on its own.
@@ -397,7 +416,11 @@ export function Combobox(props: ComboboxProps) {
                         ref={inputRef}
                         type="text"
                         value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        onChange={(e) => {
+                            setQuery(e.target.value);
+                            typedRef.current = true;
+                            onQueryChange?.(e.target.value);
+                        }}
                         onKeyDown={onKeyDown}
                         placeholder={searchPlaceholder}
                         className="cbx-ui-combo-search"
@@ -414,7 +437,7 @@ export function Combobox(props: ComboboxProps) {
 
                 {navList.length === 0 ? (
                     <p className="cbx-ui-combo-empty" role="status">
-                        {emptyText}
+                        {searching ? t('Searching…') : emptyText}
                     </p>
                 ) : null}
                 <ul
