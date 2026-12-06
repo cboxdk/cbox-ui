@@ -43,6 +43,8 @@ export type TimeChartProps = {
     marker?: number | null;
     /** Zoom by slider, pinch or Ctrl/⌘ + scroll. On by default. */
     zoom?: boolean;
+    /** A legend above the plot naming each line in its colour. Default: on with more than one series. */
+    legend?: boolean;
     height?: number;
     className?: string;
 };
@@ -56,7 +58,7 @@ const escape = (text: string) => text.replace(/[&<>"']/g, (character) => `&#${ch
  * faint area for the headline series, thin lines for the rest, labelled vertical lines for
  * events, gaps for missing samples, an axis tooltip with every series, and zoom.
  */
-export function TimeChart({ series, from, to, label, formatValue, formatTime = defaultTime, unit = '', minimumTop = 0, events = [], marker = null, zoom = true, height = 260, className }: TimeChartProps) {
+export function TimeChart({ series, from, to, label, formatValue, formatTime = defaultTime, unit = '', minimumTop = 0, events = [], marker = null, zoom = true, legend, height = 260, className }: TimeChartProps) {
     const option = useCallback(
         (colors: ChartColors) => {
             const ticks = niceTicks(Math.max(minimumTop, ...series.flatMap((item) => item.segments.flat().map((point) => point.value))));
@@ -65,6 +67,7 @@ export function TimeChart({ series, from, to, label, formatValue, formatTime = d
             const primary = Math.max(0, series.findIndex((item) => item.primary));
             const tone = (index: number) => colors.series[index % colors.series.length] ?? colors.text;
             const value = (number: number) => `${formatValue(number)}${unit ? ` ${unit}` : ''}`;
+            const showLegend = legend ?? series.length > 1;
             const lines = [
                 ...events
                     .filter((event) => event.at >= from && event.at <= to)
@@ -81,7 +84,10 @@ export function TimeChart({ series, from, to, label, formatValue, formatTime = d
             return {
                 color: colors.series,
                 textStyle: { fontFamily: colors.font, color: colors.text },
-                grid: { top: 16, right: 16, bottom: zoom ? 56 : 24, left: 56 },
+                grid: { top: showLegend ? 40 : 16, right: 16, bottom: zoom ? 56 : 24, left: 56 },
+                legend: showLegend
+                    ? { top: 4, left: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 10, itemGap: 16, textStyle: { color: colors.muted, fontFamily: colors.font, fontSize: 12 } }
+                    : { show: false },
                 xAxis: {
                     type: 'time',
                     min: from,
@@ -182,7 +188,7 @@ export function TimeChart({ series, from, to, label, formatValue, formatTime = d
                 }),
             };
         },
-        [series, from, to, formatValue, formatTime, unit, minimumTop, events, marker, zoom],
+        [series, from, to, formatValue, formatTime, unit, minimumTop, events, marker, zoom, legend],
     );
 
     return <Chart option={option} label={label} height={height} className={className} />;
