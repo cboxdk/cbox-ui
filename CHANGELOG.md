@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1 — 2026-12-06
+
+### Fixed
+
+- **A swipe up in Switch app on the phone scrolls the list.** More's sheet stops below the top bar, but its drag counted on growing to 92% of the screen, so a swipe up through the apps moved the sheet over the top bar instead of scrolling. A sheet's detents now stop at its own max-height.
+
 ## 0.21.0 — 2026-12-06
 
 ### Changed
