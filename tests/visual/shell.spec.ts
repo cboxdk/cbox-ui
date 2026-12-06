@@ -112,7 +112,7 @@ for (const theme of ['light', 'dark'] as const) {
             test('app switcher', async ({ page }) => {
                 await open(page, theme);
                 await page.getByRole('button', { name: 'Switch app' }).click();
-                await expect(page.getByRole('region', { name: 'More from Cbox' })).toBeVisible();
+                await expect(page.getByRole('region', { name: 'Get more apps' })).toBeVisible();
                 await settle(page);
                 await expect(page).toHaveScreenshot(`${theme}-app-switcher.png`);
             });
@@ -189,7 +189,7 @@ for (const theme of ['light', 'dark'] as const) {
                 await open(page, theme);
                 await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'More' }).click();
                 await page.locator('.cbx-more-sheet').getByRole('button', { name: 'Switch app' }).click();
-                await expect(page.getByRole('region', { name: 'More from Cbox' })).toBeVisible();
+                await expect(page.getByRole('region', { name: 'Get more apps' })).toBeVisible();
                 await settle(page);
                 await expect(page).toHaveScreenshot(`${theme}-app-switcher.png`);
             });

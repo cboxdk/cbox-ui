@@ -93,7 +93,7 @@ export function stubFetch({ delays = {}, fail = [], answer: own }: { delays?: Re
     return calls;
 }
 
-export function renderShell({ shell = makeShell(), environment = {}, store = createHelpStore(), fetch: fetchOptions = {}, onPreferenceChange, page, renderCreate, searchRecords }: { shell?: Shell; environment?: Environment; store?: HelpStore; fetch?: Parameters<typeof stubFetch>[0]; onPreferenceChange?: Parameters<typeof CboxShell>[0]['onPreferenceChange']; page?: ReactNode; renderCreate?: CboxShellProps['renderCreate']; searchRecords?: CboxShellProps['searchRecords'] } = {}) {
+export function renderShell({ shell = makeShell(), environment = {}, store = createHelpStore(), fetch: fetchOptions = {}, onPreferenceChange, page, renderCreate, searchRecords, appFavorites }: { shell?: Shell; environment?: Environment; store?: HelpStore; fetch?: Parameters<typeof stubFetch>[0]; onPreferenceChange?: Parameters<typeof CboxShell>[0]['onPreferenceChange']; page?: ReactNode; renderCreate?: CboxShellProps['renderCreate']; searchRecords?: CboxShellProps['searchRecords']; appFavorites?: CboxShellProps['appFavorites'] } = {}) {
     stubMedia(environment);
     defineFakeSupport();
     const calls = stubFetch(fetchOptions);
@@ -101,13 +101,13 @@ export function renderShell({ shell = makeShell(), environment = {}, store = cre
     const preference = onPreferenceChange ?? vi.fn();
     const user = userEvent.setup();
     const view = render(
-        <CboxShell shell={shell} navigate={navigate} helpStore={store} onPreferenceChange={preference} renderCreate={renderCreate} searchRecords={searchRecords}>
+        <CboxShell shell={shell} navigate={navigate} helpStore={store} onPreferenceChange={preference} renderCreate={renderCreate} searchRecords={searchRecords} appFavorites={appFavorites}>
             {page ?? <h1>Deployments</h1>}
         </CboxShell>,
     );
     const rerender = (next: Shell, page = 'Deployments') =>
         view.rerender(
-            <CboxShell shell={next} navigate={navigate} helpStore={store} onPreferenceChange={preference} renderCreate={renderCreate} searchRecords={searchRecords}>
+            <CboxShell shell={next} navigate={navigate} helpStore={store} onPreferenceChange={preference} renderCreate={renderCreate} searchRecords={searchRecords} appFavorites={appFavorites}>
                 <h1>{page}</h1>
             </CboxShell>,
         );

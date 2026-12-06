@@ -206,17 +206,58 @@ describe('Help column (§7)', () => {
 });
 
 describe('app switcher (§9)', () => {
-    it('shows the organization’s apps with the current one marked, and the rest under More from Cbox', async () => {
+    it('lists the organization’s apps with the current one marked, and the apps to get in a column beside them', async () => {
         const { user, calls } = renderShell();
         await user.click(screen.getByRole('button', { name: 'Switch app' }));
-        const mine = await screen.findByRole('region', { name: 'In Cbox' });
+        const mine = await screen.findByRole('region', { name: 'Your apps in Cbox' });
         // The app's mark fetched the catalog for its icon; the switcher reuses that answer.
         expect(calls.filter(call => call.url.includes('/apps/catalog'))).toHaveLength(1);
         expect(within(mine).getByRole('link', { name: /Infra/ }).getAttribute('aria-current')).toBe('page');
         expect(within(mine).getByText('Identity and sign-in')).toBeTruthy();
-        const more = screen.getByRole('region', { name: 'More from Cbox' });
+        const more = screen.getByRole('region', { name: 'Get more apps' });
+        expect(more.closest('.cbx-apps-side')).not.toBeNull();
         expect(within(more).getByRole('link', { name: /Engage/ }).getAttribute('href')).toBe('https://app.cboxengage.com/orgs/cbox/join');
+        // No favourites from the host: no stars.
+        expect(screen.queryByRole('button', { name: /favourites/ })).toBeNull();
         expect(screen.getByRole('link', { name: /All products/ })).toBeTruthy();
+    });
+
+    it('starts in the search field, which filters both columns by name and purpose', async () => {
+        const { user } = renderShell();
+        await user.click(screen.getByRole('button', { name: 'Switch app' }));
+        const field = await screen.findByRole('searchbox', { name: 'Find app' });
+        await waitFor(() => expect(document.activeElement).toBe(field));
+        await user.type(field, 'tel');
+        const mine = screen.getByRole('region', { name: 'Your apps in Cbox' });
+        expect(within(mine).getAllByRole('link').map(link => link.getAttribute('data-app'))).toEqual(['telemetry']);
+        expect(within(screen.getByRole('region', { name: 'Get more apps' })).queryAllByRole('link')).toHaveLength(0);
+        await user.keyboard('{ArrowDown}');
+        expect(document.activeElement?.getAttribute('data-app')).toBe('telemetry');
+        await user.keyboard('{ArrowUp}');
+        expect(document.activeElement).toBe(field);
+        // A purpose matches too, and an app only the other column has leaves a note here.
+        await user.clear(field);
+        await user.type(field, 'team');
+        expect(within(screen.getByRole('region', { name: 'Your apps in Cbox' })).getByText('None of your apps match “team”.')).toBeTruthy();
+        expect(within(screen.getByRole('region', { name: 'Get more apps' })).getAllByRole('link').map(link => link.getAttribute('data-app'))).toEqual(['brain']);
+    });
+
+    it('lists favourites first, in the order starred, and stars or unstars through the host', async () => {
+        const onChange = vi.fn();
+        // `brain` is not the organization's app: it cannot be a favourite here, and is not shown as one.
+        const { user } = renderShell({ appFavorites: { keys: ['work', 'brain', 'id'], onChange } });
+        await user.click(screen.getByRole('button', { name: 'Switch app' }));
+        const favourites = await screen.findByRole('region', { name: 'Favourites' });
+        expect(within(favourites).getAllByRole('link').map(link => link.getAttribute('data-app'))).toEqual(['work', 'id']);
+        const mine = screen.getByRole('region', { name: 'Your apps in Cbox' });
+        expect(within(mine).getAllByRole('link').map(link => link.getAttribute('data-app'))).toEqual(['infra', 'billing', 'telemetry']);
+        expect(within(favourites).getByRole('button', { name: 'Remove ID from favourites' }).getAttribute('aria-pressed')).toBe('true');
+        await user.click(within(mine).getByRole('button', { name: 'Add Billing to favourites' }));
+        expect(onChange).toHaveBeenLastCalledWith(['work', 'brain', 'id', 'billing']);
+        await user.click(within(favourites).getByRole('button', { name: 'Remove Work from favourites' }));
+        expect(onChange).toHaveBeenLastCalledWith(['brain', 'id']);
+        // Apps to get have no star.
+        expect(within(screen.getByRole('region', { name: 'Get more apps' })).queryAllByRole('button')).toHaveLength(0);
     });
 
     it('reads purpose, hue and admission from the catalog', () => {
@@ -525,7 +566,7 @@ describe('Help gives focus back on close (§12.2)', () => {
     });
 });
 
-describe('account and app grid details', () => {
+describe('account and app switcher details', () => {
     it('makes Switch account a plain link, a full page load to Cbox ID', async () => {
         const { user, navigate } = renderShell();
         await user.click(screen.getByRole('button', { name: 'Account and preferences' }));
@@ -535,11 +576,13 @@ describe('account and app grid details', () => {
         expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('reaches All products with the arrow keys', async () => {
+    it('walks from the search field through both columns to All products with the arrow keys', async () => {
         const { user } = renderShell();
         await user.click(screen.getByRole('button', { name: 'Switch app' }));
-        await screen.findByRole('region', { name: 'More from Cbox' });
-        await waitFor(() => expect(document.activeElement?.getAttribute('data-app')).toBe('infra'));
+        await screen.findByRole('region', { name: 'Get more apps' });
+        await waitFor(() => expect(document.activeElement?.getAttribute('type')).toBe('search'));
+        await user.keyboard('{ArrowDown}');
+        expect(document.activeElement?.getAttribute('data-app')).toBe('id');
         await user.keyboard('{End}');
         const all = screen.getByRole('link', { name: /All products/ });
         expect(document.activeElement).toBe(all);
@@ -547,6 +590,8 @@ describe('account and app grid details', () => {
         expect(document.activeElement?.getAttribute('data-app')).toBe('status');
         await user.keyboard('{ArrowDown}');
         expect(document.activeElement).toBe(all);
+        await user.keyboard('{Home}');
+        expect(document.activeElement?.getAttribute('data-app')).toBe('id');
     });
 
     it('gives the page header ? a 32px hit area, 44px on touch', () => {
