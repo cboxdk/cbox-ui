@@ -52,6 +52,13 @@ describe('Button', () => {
         expect(onClick).not.toHaveBeenCalled();
     });
 
+    it('while loading without a glyph: the label stays in place as the name, under a spinner', () => {
+        render(<Button loading>Open</Button>);
+        const button = screen.getByRole('button', { name: 'Open' });
+        expect(button.querySelector('.cbx-ui-btn-busy-label')!.textContent).toBe('Open');
+        expect(button.querySelector('.cbx-ui-btn-busy .cbx-ui-spinner')).not.toBeNull();
+    });
+
     it('keeps a glyph out of the accessible name', () => {
         render(<Button icon={<svg />}>Add</Button>);
         expect(screen.getByRole('button', { name: 'Add' }).querySelector('.cbx-ui-btn-glyph')!.getAttribute('aria-hidden')).toBe('true');
