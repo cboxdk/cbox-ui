@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.1 — 2026-12-07
+
+### Fixed
+
+- **A loading Button keeps its width.** A Button without an icon grew by the spinner's width (about 21px) while `loading`, so a row of buttons jumped. The label now stays in place, invisible but still the button's accessible name, with the spinner centred over it; a Button with an icon swaps the icon for a spinner in the same 16px.
+
 ## 0.22.0 — 2026-12-06
 
 ### Added

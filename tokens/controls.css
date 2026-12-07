@@ -49,6 +49,11 @@
     .cbx-ui-btn:active:not(:disabled):not([aria-disabled='true']) { transform: translateY(0.5px); }
     .cbx-ui-btn-glyph { display: inline-flex; flex-shrink: 0; }
     .cbx-ui-btn-glyph > svg { width: 16px; height: 16px; }
+    .cbx-ui-btn-glyph > .cbx-ui-spinner { margin: 0.025rem; }
+    /* Loading without a glyph: the label keeps its room (and its accessible name) under a centred spinner. */
+    .cbx-ui-btn[aria-busy='true'] { position: relative; }
+    .cbx-ui-btn-busy-label { display: inline-flex; align-items: center; gap: inherit; opacity: 0; }
+    .cbx-ui-btn-busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 
     .cbx-ui-btn--primary {
         background: var(--primary);

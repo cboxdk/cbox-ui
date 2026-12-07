@@ -51,7 +51,25 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     ref,
 ) {
     const classes = cn(buttonClassName({ variant, size }), className);
-    const glyph = loading ? <Spinner /> : icon !== undefined && icon !== null ? <span className="cbx-ui-btn-glyph" aria-hidden="true">{icon}</span> : null;
+    const hasIcon = icon !== undefined && icon !== null;
+    // Loading never changes the width: a spinner takes the glyph's 16px, and a button without a glyph
+    // keeps its label in place (invisible, still its accessible name) with the spinner over it.
+    const glyph = hasIcon ? (
+        <span className="cbx-ui-btn-glyph" aria-hidden="true">
+            {loading ? <Spinner /> : icon}
+        </span>
+    ) : null;
+    const label = (content: ReactNode) =>
+        loading && !hasIcon ? (
+            <>
+                <span className="cbx-ui-btn-busy-label">{content}</span>
+                <span className="cbx-ui-btn-busy" aria-hidden="true">
+                    <Spinner />
+                </span>
+            </>
+        ) : (
+            content
+        );
     const inactive = (disabled ?? false) || loading;
 
     if (asChild) {
@@ -76,7 +94,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
             children: (
                 <>
                     {glyph}
-                    {own.children}
+                    {label(own.children)}
                 </>
             ),
         });
@@ -92,7 +110,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
             {...props}
         >
             {glyph}
-            {children}
+            {label(children)}
         </button>
     );
 });
