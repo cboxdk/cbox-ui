@@ -2,12 +2,22 @@
  * no Tailwind scan of the package. Density follows §5.5: rows at least 40px, 12px row padding,
  * 4px between rows, 8px around a list, 12px inside a pane, 12px above and 6px below a heading. */
 
-.cbx-shell {
-    --cbx-ease: cubic-bezier(.4, 0, .2, 1);
-    --cbx-shadow: 0 1px 2px oklch(0.2 0.02 75 / 0.06), 0 8px 24px oklch(0.2 0.02 75 / 0.12);
+/* Tile colours sit on the document, not only on .cbx-shell: sheets and popovers render in a portal
+ * outside the shell, and a .cbx-tile there lost its colour. */
+:root {
     --cbx-tile-l: 0.9;
     --cbx-tile-c: 0.06;
     --cbx-tile-fg-l: 0.36;
+}
+:is(.dark, [data-theme='dark']) {
+    --cbx-tile-l: 0.36;
+    --cbx-tile-c: 0.08;
+    --cbx-tile-fg-l: 0.93;
+}
+
+.cbx-shell {
+    --cbx-ease: cubic-bezier(.4, 0, .2, 1);
+    --cbx-shadow: 0 1px 2px oklch(0.2 0.02 75 / 0.06), 0 8px 24px oklch(0.2 0.02 75 / 0.12);
     --cbx-tone-production: var(--success);
     --cbx-tone-sandbox: var(--warning);
     --cbx-tone-neutral: oklch(0.62 0.01 80);
@@ -31,9 +41,6 @@
 :is(.dark, [data-theme='dark']) .cbx-shell,
 .cbx-shell:is(.dark, [data-theme='dark']) {
     --cbx-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 12px 32px oklch(0 0 0 / 0.45);
-    --cbx-tile-l: 0.36;
-    --cbx-tile-c: 0.08;
-    --cbx-tile-fg-l: 0.93;
     --cbx-tone-neutral: oklch(0.6 0.01 80);
 }
 /* Resets carry no specificity (:where), so every component rule below wins over them. They skip the
