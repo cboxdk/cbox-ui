@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.2 — 2026-12-08
+
+### Fixed
+
+- **A name tile keeps its colour in a sheet or popover.** `.cbx-tile` and `.cbx-app-tile` read their colours from variables set only on `.cbx-shell`, so in a Sheet (rendered in a portal outside the shell) a tile's initials sat on no background. The tile colours are now set on the document, light by default and dark under `.dark` or `[data-theme="dark"]`.
+
 ## 0.22.1 — 2026-12-07
 
 ### Fixed
