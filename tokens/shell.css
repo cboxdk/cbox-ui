@@ -517,6 +517,14 @@ body:has(> [data-cbx-dialog-layer]) :is(.cbx-help.is-overlay, .cbx-overlay:has(>
 .cbx-m-pill-top { max-width: min(150px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted-foreground); }
 .cbx-m-pill-main { display: flex; align-items: center; gap: 5px; max-width: min(150px, 100%); min-width: 0; font-size: 14px; font-weight: 600; }
 .cbx-m-pill-chevron { flex: none; color: var(--muted-foreground); }
+/* The pill names its levels in text; on a bar too narrow for that (about 330px and less) the text would be clipped to
+   a letter, so the deepest level's initials chip stands in for it and the name stays the pill's accessible label. */
+.cbx-m-pill > .cbx-chip { display: none; flex: none; }
+@media (max-width: 340px) {
+    .cbx-m-pill { padding: 0 8px 0 5px; gap: 4px; }
+    .cbx-m-pill > .cbx-chip { display: inline-flex; }
+    .cbx-m-pill > .cbx-m-pill-text { display: none; }
+}
 .cbx-m-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: 10px; color: var(--foreground); }
 .cbx-m-icon.is-primary { color: var(--primary); }
 .cbx-m-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 4px; background: var(--primary); box-shadow: 0 0 0 2px var(--background); }
