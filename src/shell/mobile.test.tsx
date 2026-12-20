@@ -36,6 +36,8 @@ describe('phone top bar (V6)', () => {
         expect(bar.querySelector('.cbx-m-pill-top')!.textContent).toBe('Cbox · Cbox');
         expect(bar.querySelector('.cbx-m-pill-main')!.textContent).toBe('Production');
         expect(bar.querySelector('.cbx-m-pill-main .cbx-tone-production')).not.toBeNull();
+        // On a bar too narrow for the names, the deepest level's initials stand in (shell.css hides the text).
+        expect(bar.querySelector('.cbx-m-pill > .cbx-chip')!.textContent).toBe('PR');
     });
 
     it('never renders a dead “+”: none without create forms, “Create” on a page without its own target', () => {

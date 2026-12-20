@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The phone's context pill shows initials on a narrow bar.** At 340px and less the pill's text was clipped to one letter on each line ("P." over "P."). It now shows the deepest level's initials chip, as the desktop menus do, with the chevron; the full trail stays its accessible name.
+
 ## 0.22.2 — 2026-12-08
 
 ### Fixed

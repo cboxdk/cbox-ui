@@ -67,7 +67,9 @@ export function MobileTopBar() {
             </Link>
             {organization !== undefined && (
                 <button type="button" className="cbx-m-pill" onClick={() => openContext('root')} aria-haspopup="dialog" aria-label={t('Where you work: {trail}', { trail })}>
-                    {/* The app's mark stands left of the pill; the organization is named in its text. */}
+                    {/* The app's mark stands left of the pill; the organization is named in its text. Where the text
+                        would be clipped to a letter or two, the deepest level's initials stand in for it (shell.css). */}
+                    {main !== undefined && <Chip item={main.current} />}
                     <span className="cbx-m-pill-text">
                         <span className="cbx-m-pill-top">{top}</span>
                         <span className="cbx-m-pill-main">
