@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from './account-menu';
 import { AppGrid, hueFor } from './app-grid';
 import { createLabel } from './create';
-import { Chip, InlineCreate, LevelPane, pickKeepingEnvironment, ToneSquare } from './context-menus';
+import { Chip, InlineCreate, LevelPane, NextMenu, pickKeepingEnvironment, ToneSquare } from './context-menus';
 import { sameTitle, useShell, useShellPageTitle, type ContextStep } from './context';
 import { environmentLevel, groupItems, isLive, pluralOf, quickEnvironments } from './data';
 import { helpTopicName, useUnreadCount } from './help';
@@ -56,6 +56,9 @@ export function MobileTopBar() {
     const levels = shell.context.levels;
     const organization = levels[0];
     const { top, main } = pillLines(levels);
+    // An organization page with stores below: the pill names the organization above "Choose store".
+    const next = levels.length === 1 ? shell.context.next : undefined;
+    const choose = next !== undefined ? t('Choose {thing}', { thing: inSentence(next.label, locale) }) : null;
     const unread = useUnread();
     const topic = helpTopicName(shell);
     const trail = levels.map(level => level.current.name).join(', ');
@@ -66,15 +69,15 @@ export function MobileTopBar() {
                 <span className="cbx-m-app-name">{shell.app.name.replace(/^Cbox\s*·?\s*/i, '')}</span>
             </Link>
             {organization !== undefined && (
-                <button type="button" className="cbx-m-pill" onClick={() => openContext('root')} aria-haspopup="dialog" aria-label={t('Where you work: {trail}', { trail })}>
+                <button type="button" className="cbx-m-pill" onClick={() => openContext('root')} aria-haspopup="dialog" aria-label={t('Where you work: {trail}', { trail: choose !== null ? `${trail}, ${choose}` : trail })}>
                     {/* The app's mark stands left of the pill; the organization is named in its text. Where the text
                         would be clipped to a letter or two, the deepest level's initials stand in for it (shell.css). */}
                     {main !== undefined && <Chip item={main.current} />}
                     <span className="cbx-m-pill-text">
-                        <span className="cbx-m-pill-top">{top}</span>
-                        <span className="cbx-m-pill-main">
+                        <span className="cbx-m-pill-top">{choose !== null ? main?.current.name : top}</span>
+                        <span className={`cbx-m-pill-main ${choose !== null ? 'cbx-choose' : ''}`}>
                             {main?.key === 'environment' && <ToneSquare tone={main.current.tone} />}
-                            <span className="cbx-truncate">{main?.current.name}</span>
+                            <span className="cbx-truncate">{choose ?? main?.current.name}</span>
                         </span>
                     </span>
                     <ChevronDown className="cbx-m-pill-chevron" size={14} strokeWidth={2} aria-hidden />
@@ -505,6 +508,10 @@ function useContextStepView(step: ContextStep['step']): { label: string; body: R
             };
         }
     }
+    const next = shell.context.next;
+    if (next !== undefined && step === next.key) {
+        return { label: next.label, body: <div className="cbx-sheet-level"><NextMenu next={next} levels={levels} /></div> };
+    }
     const level = levels.find(item => item.key === step);
     if (level === undefined) return null;
     const index = levels.indexOf(level);
@@ -580,6 +587,15 @@ function ContextRoot({ onStep }: { onStep: (step: ContextStep['step']) => void }
                         <Trail />
                     </Row>
                 ))}
+                {shell.context.next !== undefined && (
+                    <Row onClick={() => onStep(shell.context.next?.key ?? 'root')}>
+                        <span className="cbx-grow-text">
+                            <span className="cbx-grow-sub">{shell.context.next.label}</span>
+                            <span className="cbx-grow-strong cbx-choose">{t('Choose {thing}', { thing: inSentence(shell.context.next.label, locale) })}</span>
+                        </span>
+                        <Trail />
+                    </Row>
+                )}
             </div>
             {environment !== undefined && (
                 <>

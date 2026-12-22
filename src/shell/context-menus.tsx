@@ -6,7 +6,7 @@ import { canAutofocus } from './media';
 import { revealInList } from './popover';
 import { useShell } from './context';
 import { fetchList, forgetLists, useContextList } from './use-list';
-import type { ContextItem, ContextLevel, ContextTone } from './types';
+import type { ContextItem, ContextLevel, ContextLevelChoice, ContextTone } from './types';
 
 /** The initials chip of an organization, project or site. */
 export function Chip({ item, tone = 'soft' }: { item: Pick<ContextItem, 'name' | 'initials'>; tone?: 'solid' | 'soft' }) {
@@ -296,7 +296,14 @@ export function LevelPane({ level, parent, currentId, heading, viewAll = true, s
                         <div key={item.id} className={`cbx-row ${index === active ? 'is-active' : ''} ${current ? 'is-current' : ''}`} onMouseEnter={() => setActive(index)}>
                             <div id={optionId(index)} role="option" aria-selected={index === active && !gear} aria-current={current ? 'true' : undefined} className="cbx-row-main" onClick={() => onPick(item)}>
                                 {environment ? <ToneSquare tone={item.tone} /> : <Chip item={item} />}
-                                <span className="cbx-row-name" title={item.name}>{item.name}</span>
+                                {item.description !== undefined ? (
+                                    <span className="cbx-row-text is-stacked">
+                                        <span className="cbx-row-name" title={item.name}>{item.name}</span>
+                                        <span className="cbx-row-sub">{item.description}</span>
+                                    </span>
+                                ) : (
+                                    <span className="cbx-row-name" title={item.name}>{item.name}</span>
+                                )}
                                 {item.label !== undefined && <span className="cbx-row-label">{item.label}</span>}
                                 {current && <Check className="cbx-row-check" size={16} strokeWidth={2} aria-label={t('Current')} />}
                             </div>
@@ -442,6 +449,34 @@ export async function pickKeepingEnvironment(outer: ContextLevel, inner: Context
         environment = undefined;
     }
     switchTo(environment === undefined ? { [outer.key]: item.id } : { [outer.key]: item.id, [inner.key]: environment.id });
+}
+
+/** A level with nothing chosen, as the panes take it: no item is current. */
+export function choiceLevel(next: ContextLevelChoice): ContextLevel {
+    return { ...next, current: { id: '', name: '' } };
+}
+
+/**
+ * The menu of the level the page has not chosen yet (`context.next`): its list under the chosen
+ * levels above it, where picking one switches to it with them.
+ */
+export function NextMenu({ next, levels }: { next: ContextLevelChoice; levels: ContextLevel[] }) {
+    const { locale } = useCboxLocalization();
+    const { t, switchTo } = useShell();
+    const parent = levels[levels.length - 1];
+    const chosen = Object.fromEntries(levels.map(level => [level.key, level.current.id]));
+    return (
+        <div className="cbx-menu cbx-menu-org">
+            <LevelPane
+                level={choiceLevel(next)}
+                parent={parent?.current.id}
+                heading={pluralOf(next)}
+                autoFocus
+                createLabel={t('New {thing}', { thing: inSentence(next.label, locale) })}
+                onPick={item => switchTo({ ...chosen, [next.key]: item.id })}
+            />
+        </div>
+    );
 }
 
 /** The organization menu (§5.3). */

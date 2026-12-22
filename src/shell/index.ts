@@ -10,6 +10,7 @@ export type {
     AppKey,
     ContextItem,
     ContextLevel,
+    ContextLevelChoice,
     ContextTone,
     Link as ShellActionLink,
     NavArea,

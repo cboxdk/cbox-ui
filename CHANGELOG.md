@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.4 — 2026-12-22
+
+### Added
+
+- **A level to choose (`shell.context.next`).** An organization's own page can name the level below it that is not chosen yet, such as a store. The desktop header shows it beside the organization as **Choose store**, and the phone's pill shows **Choose store** under the organization's name and opens the list straight away, with Back to the organization. Picking one switches to it together with the levels above. New type: `ContextLevelChoice` (a `ContextLevel` without `current`). The field is optional, so an app that sends none gets the same header as before.
+- **A second line in level menus.** A row's `description` shows in grey under its name in the organization and project menus, as it already did in the environment list, so two organizations with the same name can be told apart.
+
 ## 0.22.3 — 2026-12-20
 
 ### Fixed

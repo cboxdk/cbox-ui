@@ -1,10 +1,10 @@
 import { Bell, ChevronsUpDown, CircleHelp, LayoutGrid, Lock, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type AnchorHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { useCboxLocalization } from '../context/localization';
+import { inSentence, useCboxLocalization } from '../context/localization';
 import { useKnownAppCatalog } from '../components/app-icon';
 import { AccountMenu, Avatar } from './account-menu';
 import { AppGrid, forgetShellCatalog, hueFor, useShellCatalog } from './app-grid';
-import { CascadeLabel, Chip, CascadeMenu, OrganizationMenu, ToneSquare } from './context-menus';
+import { CascadeLabel, Chip, CascadeMenu, choiceLevel, NextMenu, OrganizationMenu, ToneSquare } from './context-menus';
 import { ShellContext, useShell, type ContextStep, type ShellApi, type ShellAppFavorites, type ShellLinkComponent, type ShellOverlay, type ShellRecordSearch } from './context';
 import { CreateSheet, pageCreateKey, type ShellRenderCreate } from './create';
 import { rememberPage } from './recent';
@@ -194,15 +194,19 @@ export function CboxShell({ shell, children, navigate = defaultNavigate, LinkCom
             },
             switchTo: chosen => {
                 setOverlay(null);
-                navigate(switchUrl, { method: 'post', data: switchBody(levels, chosen, currentLocation()) });
+                // A level still to choose (context.next) is switched to like the others.
+                const next = shell.context.next;
+                navigate(switchUrl, { method: 'post', data: switchBody(next !== undefined ? [...levels, choiceLevel(next)] : levels, chosen, currentLocation()) });
             },
             mobile,
             contextStep,
             openContext: (step = 'root', direct = false) => {
                 if (mobile) {
-                    // With only organizations there is nothing to choose between first: the list.
-                    const only = step === 'root' && levels.length === 1 ? levels[0] : undefined;
-                    setContextStep(only !== undefined ? { step: only.key, direct: true } : { step, direct });
+                    // With only organizations there is nothing to choose between first: the list. With a level
+                    // still to choose (stores under an organization page), its list, and Back to both.
+                    const next = step === 'root' && levels.length === 1 ? shell.context.next : undefined;
+                    const only = step === 'root' && levels.length === 1 && next === undefined ? levels[0] : undefined;
+                    setContextStep(next !== undefined ? { step: next.key, direct: false } : only !== undefined ? { step: only.key, direct: true } : { step, direct });
                     setOverlay('context-sheet');
                     return;
                 }
@@ -466,6 +470,7 @@ function Subnav() {
 
 function Header() {
     const { shell, t, overlay, setOverlay, help, toggleHelp, Link } = useShell();
+    const { locale } = useCboxLocalization();
     const mac = useIsMac();
     const org = useRef<HTMLButtonElement>(null);
     const second = useRef<HTMLButtonElement>(null);
@@ -474,6 +479,7 @@ function Header() {
     const helpOpen = useHelpState(help, state => helpVisible(state, docked));
     const unread = useUnreadCount(help, shell.help.unread);
     const [organization, ...rest] = shell.context.levels;
+    const next = shell.context.next;
     const close = useCallback(() => setOverlay(null), [setOverlay]);
     /** ↓ (or ↑) on a context trigger opens its menu, or moves into it when open; Esc closes it. */
     const triggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, menu: 'org' | 'context') => {
@@ -513,6 +519,18 @@ function Header() {
                                     <CascadeMenu levels={rest} parent={organization.current.id} />
                                 </Popover>
                             )}
+                        </>
+                    )}
+                    {rest.length === 0 && next !== undefined && (
+                        <>
+                            <span className="cbx-separator" aria-hidden="true">/</span>
+                            <button ref={second} type="button" className={`cbx-trigger ${overlay === 'context' ? 'is-open' : ''}`} aria-haspopup="dialog" aria-expanded={overlay === 'context'} onClick={() => setOverlay(overlay === 'context' ? null : 'context')} onKeyDown={event => triggerKeyDown(event, 'context')}>
+                                <span className="cbx-trigger-text cbx-choose">{t('Choose {thing}', { thing: inSentence(next.label, locale) })}</span>
+                                <ChevronsUpDown className="cbx-trigger-chevron" size={14} strokeWidth={1.8} aria-hidden />
+                            </button>
+                            <Popover open={overlay === 'context'} anchor={second} label={next.label} onClose={close}>
+                                <NextMenu next={next} levels={[organization]} />
+                            </Popover>
                         </>
                     )}
                 </div>
