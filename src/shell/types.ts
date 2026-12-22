@@ -123,6 +123,9 @@ export type ContextLevel = {
     settingsUrl?: string;
 };
 
+/** A level with nothing chosen yet: its URLs, no current item (`shell.context.next`). */
+export type ContextLevelChoice = Omit<ContextLevel, 'current'>;
+
 export type PaletteAction = {
     id: string;
     label: string;
@@ -268,6 +271,12 @@ export type Shell = {
         levels: ContextLevel[];
         /** `POST` target; the server resolves same-page or list fallback (§5.6). */
         switchUrl: string;
+        /**
+         * The level below the deepest one, when the page has not chosen it yet (an organization's own
+         * page, with its stores below). The header offers it as "Choose store", which opens its list;
+         * picking switches to it. Absent: nothing to choose.
+         */
+        next?: ContextLevelChoice;
     };
     palette: {
         /** `GET ?q=` → `{ data: [{ id, title, subtitle?, url }] }`, in the current context. */
