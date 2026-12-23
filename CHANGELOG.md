@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.22.5 — 2026-12-23
+
 ### Fixed
 
 - **A level menu's labels line up.** A row's label, such as a store's state, is a column of one width read from its start, so a short word sits under a long one instead of further right. The organization and single-level menus are 380px wide (was 340px), so a name with an address line and a label fits.
