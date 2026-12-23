@@ -188,7 +188,8 @@
 .cbx-popover { z-index: 60; display: flex; flex-direction: column; overflow: hidden; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--cbx-shadow); font-family: var(--cbx-font-sans); font-size: 14px; line-height: 1.45; animation: cbx-pop 200ms var(--cbx-ease); }
 @keyframes cbx-pop { from { opacity: 0; transform: translateY(-4px); } }
 .cbx-menu { display: flex; min-height: 0; max-height: inherit; }
-.cbx-menu-org, .cbx-menu-single { width: 380px; }
+/* 380px on a desktop; on a phone the menu sits in a sheet narrower than that, so it takes the sheet's width. */
+.cbx-menu-org, .cbx-menu-single { width: 380px; max-width: 100%; }
 .cbx-menu-cascade { width: 680px; }
 .cbx-menu-account { width: 340px; flex-direction: column; overflow-y: auto; }
 .cbx-menu-apps { width: 360px; flex-direction: column; overflow: hidden; padding: 0; }
