@@ -36,6 +36,16 @@ describe('a level the page has not chosen (context.next)', () => {
         expect(navigate).toHaveBeenCalledWith('/shell/switch', SWITCHED);
     });
 
+    it('marks no row as picked until the person moves, then ↓ reaches the first', async () => {
+        const { user } = renderShell({ shell: organizationPage() });
+        await user.click(screen.getByRole('button', { name: 'Choose project' }));
+        const first = await screen.findByRole('option', { name: /Webshop/ });
+        expect(document.querySelector('.cbx-row.is-active')).toBeNull();
+        expect(screen.getByRole('combobox', { name: 'Search projects' }).getAttribute('aria-activedescendant')).toBeNull();
+        await user.keyboard('{ArrowDown}');
+        expect(first.getAttribute('aria-selected')).toBe('true');
+    });
+
     it('is absent where the app sends none', () => {
         renderShell();
         expect(screen.queryByRole('button', { name: /^Choose/ })).toBeNull();

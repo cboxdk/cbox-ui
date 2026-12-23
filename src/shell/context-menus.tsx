@@ -87,13 +87,14 @@ export function LevelPane({ level, parent, currentId, heading, viewAll = true, s
     const options: Option[] = list.items.map(item => ({ kind: 'item' as const, item }));
     if (list.hasMore) options.push({ kind: 'more' });
 
-    // The current item is active when the rows arrive; a new search starts at the top.
+    // The current item is active when the rows arrive; with none chosen no row is, so none looks picked
+    // (↓ reaches the first). A new search starts at the top.
     useEffect(() => {
         if (list.status !== 'ready') return;
         setActive(previous => {
             if (previous >= 0 && previous < options.length && q === '') return previous;
-            const current = list.items.findIndex(item => item.id === currentId);
-            return q === '' && current >= 0 ? current : options.length > 0 ? 0 : -1;
+            if (q === '') return list.items.findIndex(item => item.id === currentId);
+            return options.length > 0 ? 0 : -1;
         });
     }, [list.status, list.items, q, currentId]);
 
