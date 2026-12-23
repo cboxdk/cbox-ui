@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.22.6 — 2026-12-23
+
+### Fixed
+
+- **Level menus fit a phone.** 0.22.5 made the organization and single-level menus 380px wide, which is wider than the phone's sheet at 390px, so the search field and **See all** ran past its right edge. The menus keep 380px on a desktop and take the sheet's width on a phone.
+
 ## 0.22.5 — 2026-12-23
 
 ### Fixed
