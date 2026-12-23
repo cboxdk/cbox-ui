@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **A level menu's labels line up.** A row's label, such as a store's state, is a column of one width read from its start, so a short word sits under a long one instead of further right. The organization and single-level menus are 380px wide (was 340px), so a name with an address line and a label fits.
 - **No row looks picked when none is chosen.** A level menu opened with no current item (such as **Choose store**) highlighted its first row as the keyboard's active row, with its gear, so on a phone it looked like that store was already chosen. No row is active until the person moves: ↓ reaches the first, and typing a search still starts at the top.
 
 ## 0.22.4 — 2026-12-22
