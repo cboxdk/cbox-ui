@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **A sheet that is not dismissible holds Escape too.** `dismissible={false}` kept the scrim and the phone's drag from closing a sheet, but Escape still closed it, so a second Escape after a combobox's list closed threw away a form's typed work. Escape now closes only a dismissible sheet; the close button and the footer's buttons still close any.
+
 ## 0.22.6 — 2026-12-23
 
 ### Fixed

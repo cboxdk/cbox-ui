@@ -468,6 +468,17 @@ describe('Dialog', () => {
         expect(onOpenChange).not.toHaveBeenCalled();
     });
 
+    it('Escape does not close a dialog that is not dismissible, and stays out of the page behind', () => {
+        const onOpenChange = vi.fn();
+        const behind = vi.fn();
+        document.addEventListener('keydown', behind);
+        render(<Dialog open onOpenChange={onOpenChange} title="Edit" dismissible={false} />);
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        document.removeEventListener('keydown', behind);
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(behind).not.toHaveBeenCalled();
+    });
+
     it('translates the close button through the host', () => {
         render(
             <CboxLocalizationProvider locale="da" translate={(message) => (message === 'Close' ? 'Luk' : message)}>

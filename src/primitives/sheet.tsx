@@ -34,7 +34,10 @@ export type SheetProps = {
      * room beside its controls, such as an editor with a live preview. A phone's sheet is full width.
      */
     size?: SheetSize;
-    /** Clicking the scrim (or dragging the phone's sheet down) closes it (default). Off for a form that would lose typed work. */
+    /**
+     * Escape, a click on the scrim and dragging the phone's sheet down close it (default). Off for a form that would
+     * lose typed work: then only the close button and the footer's own buttons close it.
+     */
     dismissible?: boolean;
     className?: string;
     children?: ReactNode;
@@ -123,7 +126,8 @@ function useNarrow(): boolean {
  * - Tab and Shift+Tab stay inside; everything behind is `inert` and hidden from assistive
  *   technology; the page behind does not scroll (iOS included).
  * - Escape closes it (unless a control inside handled Escape first, an open combobox say), as do
- *   the close button and a click on the scrim.
+ *   the close button and a click on the scrim. With `dismissible={false}` only the close button and
+ *   the footer's buttons do: Escape is held like the scrim, so typed work is never lost.
  * - On close, focus goes back to whatever opened it, without scrolling, so a dialog opened from a
  *   menu item or a shortcut needs no trigger of its own.
  *
@@ -230,7 +234,7 @@ export function Sheet({ open, onOpenChange, title, description, footer, size = '
         if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            close();
+            if (dismissible) close();
             return;
         }
         if (event.key !== 'Tab' || panel.current === null) return;
