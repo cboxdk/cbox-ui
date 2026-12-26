@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.22.7 — 2026-12-26
+
+### Fixed
+
+- **The app's name fits in the open rail.** Beside the Cbox wordmark, the app mark and the pin, the name had about 67px, so »Commerce« showed as »Comme…«. The open rail is 224px wide (was 210px; pinned slot 236px, was 222px) and the brand row's gap is 6px, so names of that length show whole; a longer one still ends in an ellipsis.
+
 ## 0.22.6 — 2026-12-23
 
 ### Fixed

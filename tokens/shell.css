@@ -69,12 +69,13 @@
 
 /* ── Rail (tier 1) ───────────────────────────────────────────────────────────── */
 .cbx-rail-slot { position: sticky; top: 0; align-self: flex-start; height: 100svh; flex: 0 0 64px; width: 64px; z-index: 40; transition: flex-basis 300ms var(--cbx-ease), width 300ms var(--cbx-ease); }
-.cbx-rail-slot[data-pinned='true'] { flex-basis: 222px; width: 222px; }
+.cbx-rail-slot[data-pinned='true'] { flex-basis: 236px; width: 236px; }
 .cbx-rail { position: absolute; inset: 6px auto 6px 6px; width: 52px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--sidebar); color: var(--sidebar-foreground); overflow: hidden; transition: width 200ms var(--cbx-ease), box-shadow 200ms var(--cbx-ease); }
-.cbx-rail[data-open='true'] { width: 210px; }
+/* 224px, so an app name such as Commerce fits beside the wordmark, the app mark and the pin. */
+.cbx-rail[data-open='true'] { width: 224px; }
 .cbx-rail-slot[data-pinned='false'] .cbx-rail[data-open='true'] { box-shadow: var(--cbx-shadow); }
 .cbx-rail-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 44px; flex: none; margin-bottom: 8px; }
-.cbx-rail-home { display: flex; align-items: center; gap: 7px; min-width: 0; height: 40px; padding: 0 3px; border-radius: 8px; }
+.cbx-rail-home { display: flex; align-items: center; gap: 6px; min-width: 0; height: 40px; padding: 0 3px; border-radius: 8px; }
 .cbx-app-mark { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border-radius: 9px; overflow: hidden; font-size: 12px; }
 .cbx-app-mark img { width: 100%; height: 100%; object-fit: contain; }
 .cbx-rail-brand { display: none; }
